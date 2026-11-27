@@ -36,6 +36,15 @@ describe('OverrideStore', () => {
     expect(store.list()).toEqual([{ winner: 'patch', loser: 'other' }])
   })
 
+  it('keeps only the rules of mods still in the library', async () => {
+    const store = new OverrideStore(file)
+    await store.add('optional', 'main')
+    await store.add('patch', 'other')
+
+    await store.keepOnly(['optional', 'main', 'patch'])
+    expect(store.list()).toEqual([{ winner: 'optional', loser: 'main' }])
+  })
+
   it('starts empty without a file, and with a broken one', async () => {
     const store = new OverrideStore(file)
     await store.load()

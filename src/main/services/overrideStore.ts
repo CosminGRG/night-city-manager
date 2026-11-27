@@ -33,6 +33,12 @@ export class OverrideStore {
     if (rules.length !== this.rules.length) await this.save(rules)
   }
 
+  async keepOnly(modIds: readonly string[]): Promise<void> {
+    const known = new Set(modIds)
+    const rules = this.rules.filter((rule) => known.has(rule.winner) && known.has(rule.loser))
+    if (rules.length !== this.rules.length) await this.save(rules)
+  }
+
   // Memory changes only after the file is saved, so a failed save changes nothing.
   private async save(rules: OverrideRule[]): Promise<void> {
     const file: OverridesFile = { version: 1, rules }

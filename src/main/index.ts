@@ -112,6 +112,7 @@ app.whenReady().then(async () => {
 
   const overrides = new OverrideStore(join(paths.data, 'overrides.json'))
   await overrides.load()
+  await overrides.keepOnly(library.list().map((mod) => mod.id))
 
   const games = new GameManifests(join(paths.data, 'manifests'))
 

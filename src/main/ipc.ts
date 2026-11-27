@@ -417,7 +417,14 @@ export function registerIpcHandlers({
           const gamePath = currentGame()
           await refuseWhileBisecting(gamePath)
 
-          return undeployMod(deployContext(currentGame()), findMod(modId))
+          const mod = findMod(modId)
+          const result = await undeployMod(deployContext(gamePath), mod)
+
+          // Switched off by hand: forget whose files win, so the next deploy asks again
+          for (const version of [mod, ...otherVersionsOf(mod)]) {
+            await overrides.forget(version.id)
+          }
+          return result
         })
       )
   )

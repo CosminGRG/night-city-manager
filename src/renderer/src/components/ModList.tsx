@@ -10,7 +10,10 @@ import type {
   NexusRequirement,
   ModUpdate,
   VersionGroup,
-  Settings
+  Settings,
+  ConflictAnswer,
+  ConflictChoice,
+  DeployConflict
 } from '@shared/types'
 import type { Dependency } from '@shared/requirements'
 import {
@@ -59,6 +62,7 @@ import { RoundCheck } from './RoundCheck'
 import { SelectionBar } from './SelectionBar'
 import { SelectionRemoveDialog } from './SelectionRemoveDialog'
 import { DependentsDialog } from './DependentsDialog'
+import { ConflictDialog } from './ConflictDialog'
 import { checkState, selectedMods, selectionCounts, toggleAll } from '@renderer/selection'
 import { toggleItems } from '@renderer/leftoversView'
 import './ModList.css'
@@ -86,6 +90,12 @@ interface ModListProps {
   onOptionsChange: (options: ListOptions) => void
   onImport: () => void
   onTroubleshoot: () => void
+}
+
+interface PendingConflict {
+  mod: ModRecord
+  rowId: string
+  conflict: DeployConflict
 }
 
 interface PendingOff {
@@ -202,6 +212,7 @@ export function ModList({
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [removingSelected, setRemovingSelected] = useState(false)
   const [pendingOff, setPendingOff] = useState<PendingOff | null>(null)
+  const [pendingConflict, setPendingConflict] = useState<PendingConflict | null>(null)
 
   const t = useT()
 
@@ -241,6 +252,11 @@ export function ModList({
     changeOptions({ view: DEFAULT_LIST_OPTIONS.view, types: DEFAULT_LIST_OPTIONS.types })
   }
 
+  function answerConflict({ mod, rowId, conflict }: PendingConflict, choice: ConflictChoice): void {
+    const ownerIds = conflict.owners.map((owner) => owner.id)
+    handleDeploy(mod, rowId, { choice, ownerIds })
+  }
+
   useEffect(() => {
     Promise.all([
       window.api.listMods(),
@@ -265,7 +281,11 @@ export function ModList({
     })
   }, [])
 
-  async function handleDeploy(mod: ModRecord, rowId = mod.id): Promise<void> {
+  async function handleDeploy(
+    mod: ModRecord,
+    rowId = mod.id,
+    answer?: ConflictAnswer
+  ): Promise<void> {
     setBusy({
       id: rowId,
       label: rowId === mod.id ? t('mods.busy.deploying') : t('mods.busy.switching')
@@ -273,17 +293,14 @@ export function ModList({
     setError(null)
     setNotice(null)
     try {
-      const result = await window.api.deployMod(mod.id)
+      const result = await window.api.deployMod(mod.id, answer)
       const state = await loadDeployState()
       applyDeployState(state)
 
       if (!result.ok) {
         setError(result.error)
       } else if (result.value.kind === 'conflict') {
-        const { modName, owners } = result.value.conflict
-        setError(
-          t('conflict.refused', { mod: modName, owners: owners.map((o) => o.name).join(', ') })
-        )
+        setPendingConflict({ mod, rowId, conflict: result.value.conflict })
       } else {
         const { alsoDeployed } = result.value
         setNotice(deployMessage(mod, alsoDeployed, { ...state, library: mods ?? [], t }))
@@ -759,6 +776,14 @@ export function ModList({
           mod={pendingLink}
           onSave={(target) => handleLink(pendingLink, target)}
           onClose={() => setPendingLink(null)}
+        />
+      )}
+
+      {pendingConflict && (
+        <ConflictDialog
+          conflict={pendingConflict.conflict}
+          onAnswer={(choice) => answerConflict(pendingConflict, choice)}
+          onClose={() => setPendingConflict(null)}
         />
       )}
 

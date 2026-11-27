@@ -128,7 +128,17 @@ export const EN = {
   'selection.deploy': 'Deploy',
   'selection.undeploy': 'Undeploy',
   'selection.clear': 'Clear',
-  'conflict.refused': '{mod} would overwrite files from {owners}.',
+  'conflict.title': {
+    one: '{mod} has files that {name} already placed',
+    other: '{mod} has files that {count} other mods already placed'
+  },
+  'conflict.body':
+    "Each place in the game folder holds one mod's file. Choose whose files the game uses.",
+  'conflict.files': { one: '{count} file', other: '{count} files' },
+  'conflict.hint':
+    "Fixer remembers your choice for these mods and their other versions. When the winning mod is switched off, the other mod's files go back in.",
+  'conflict.keep': 'Keep theirs',
+  'conflict.replace': 'Replace theirs',
   'off.title': { one: 'Other mods need {name}', other: 'Other mods need these {count} mods' },
   'off.body': {
     one: '{count} deployed mod may stop working:',

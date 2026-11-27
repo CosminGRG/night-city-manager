@@ -29,6 +29,7 @@ import { detectInstalled } from './services/frameworks'
 import type { SettingsStore } from './services/settings'
 import { detectGames, findGameRoot, gameExe, isGameFolder } from './services/gameDetector'
 import type { ModLibrary } from './services/modLibrary'
+import type { OverrideStore } from './services/overrideStore'
 import type { AppPaths } from './services/paths'
 import { importMod } from './services/importer'
 import type { Dependency } from '@shared/requirements'
@@ -74,6 +75,7 @@ import {
 interface IpcDependencies {
   settings: SettingsStore
   library: ModLibrary
+  overrides: OverrideStore
   paths: AppPaths
   games: GameManifests
   nexus: NexusLookup
@@ -83,6 +85,7 @@ interface IpcDependencies {
 export function registerIpcHandlers({
   settings,
   library,
+  overrides,
   paths,
   games,
   nexus,
@@ -142,6 +145,7 @@ export function registerIpcHandlers({
       backupsDir: join(paths.data, 'backups', gameKey(gamePath)),
       manifests: games.forGame(gamePath),
       library,
+      rules: overrides.list(),
       games
     }
   }

@@ -79,7 +79,8 @@ beforeEach(async () => {
     modsDir: join(dir, 'mods'),
     backupsDir: join(dir, 'data', 'backups'),
     manifests: new ManifestStore(join(dir, 'data', 'manifests')),
-    library: new ModLibrary(join(dir, 'data', 'mods.json'))
+    library: new ModLibrary(join(dir, 'data', 'mods.json')),
+    rules: []
   }
   await put(game('bin', 'x64', 'Cyberpunk2077.exe'), 'game')
   await mkdir(game('archive', 'pc', 'mod'), { recursive: true })

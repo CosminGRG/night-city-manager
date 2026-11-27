@@ -6,6 +6,7 @@ import { backUp, backupPathFor, restore } from './backups'
 import { deepestFirst, exists, missingFolders, removeEmptyTree, removeIfNoFiles } from './folders'
 import type { ModLibrary } from './modLibrary'
 import { findConflicts, type Manifest, type ManifestEntry, type ManifestStore } from './manifests'
+import type { OverrideRule } from './overrides'
 import { linkOrCopy } from './place'
 import { isInside } from './deployPlan'
 import { isOurFile } from './ownership'
@@ -16,6 +17,7 @@ export interface DeployContext {
   backupsDir: string
   manifests: ManifestStore
   library: ModLibrary
+  rules: readonly OverrideRule[]
 }
 
 export async function deployMod(

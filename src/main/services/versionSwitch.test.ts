@@ -61,6 +61,7 @@ beforeEach(async () => {
     backupsDir: join(dir, 'data', 'backups'),
     manifests: games.forGame(gamePath),
     library: new ModLibrary(join(dir, 'data', 'mods.json')),
+    rules: [],
     games
   }
 

@@ -9,6 +9,7 @@ import { dialog } from 'electron'
 import { SettingsStore } from './services/settings'
 import { isWritable } from './services/folders'
 import { ModLibrary } from './services/modLibrary'
+import { OverrideStore } from './services/overrideStore'
 import { GameManifests } from './services/manifests'
 import { NexusCache } from './services/nexusCache'
 import { NexusLookup } from './services/nexusLookup'
@@ -109,6 +110,9 @@ app.whenReady().then(async () => {
   const library = new ModLibrary(join(paths.data, 'mods.json'))
   await library.load()
 
+  const overrides = new OverrideStore(join(paths.data, 'overrides.json'))
+  await overrides.load()
+
   const games = new GameManifests(join(paths.data, 'manifests'))
 
   const nexusCache = new NexusCache(join(paths.data, 'nexus.json'))
@@ -140,7 +144,7 @@ app.whenReady().then(async () => {
     optimizer.watchWindowShortcuts(window)
   })
 
-  registerIpcHandlers({ settings, library, games, paths, nexus, logger })
+  registerIpcHandlers({ settings, library, overrides, games, paths, nexus, logger })
   createWindow()
 
   nexus.refreshInBackground()

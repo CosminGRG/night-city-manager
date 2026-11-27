@@ -128,6 +128,7 @@ export const EN = {
   'selection.deploy': 'Deploy',
   'selection.undeploy': 'Undeploy',
   'selection.clear': 'Clear',
+  'conflict.refused': '{mod} would overwrite files from {owners}.',
   'off.title': { one: 'Other mods need {name}', other: 'Other mods need these {count} mods' },
   'off.body': {
     one: '{count} deployed mod may stop working:',

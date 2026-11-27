@@ -33,7 +33,7 @@ const api: NightCityApi = {
     return () => ipcRenderer.removeListener(IpcChannels.nexusUpdated, listener)
   },
   listDeployments: () => ipcRenderer.invoke(IpcChannels.listDeployments),
-  deployMod: (modId) => ipcRenderer.invoke(IpcChannels.deployMod, modId),
+  deployMod: (modId, answer) => ipcRenderer.invoke(IpcChannels.deployMod, modId, answer),
   undeployMod: (modId) => ipcRenderer.invoke(IpcChannels.undeployMod, modId),
   removeMod: (modId, trashLeftovers, allVersions) =>
     ipcRenderer.invoke(IpcChannels.removeMod, modId, trashLeftovers, allVersions),

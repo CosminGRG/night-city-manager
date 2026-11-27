@@ -18,7 +18,9 @@ import type {
   ModUpdate,
   ImportOutcome,
   VersionGroup,
-  LanguageInfo
+  LanguageInfo,
+  ConflictAnswer,
+  DeployOutcome
 } from './types'
 import type { Dependency } from './requirements'
 import type { LanguagePack } from './i18n/pack'
@@ -106,7 +108,7 @@ export interface NightCityApi {
   getVersionGroups(): Promise<VersionGroup[]>
   onNexusUpdated(callback: () => void): () => void
   listDeployments(): Promise<Record<string, DeployStatus>>
-  deployMod(modId: string): Promise<Result<string[]>>
+  deployMod(modId: string, answer?: ConflictAnswer): Promise<Result<DeployOutcome>>
   undeployMod(modId: string): Promise<Result<UndeployResult>>
   removeMod(
     modId: string,

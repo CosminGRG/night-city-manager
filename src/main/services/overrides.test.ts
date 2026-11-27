@@ -6,6 +6,7 @@ import {
   planConflicts,
   withoutMod,
   withRule,
+  expandRules,
   type OverrideRule
 } from './overrides'
 
@@ -74,6 +75,35 @@ describe('withoutMod', () => {
       { winner: 'c', loser: 'd' }
     ]
     expect(withoutMod(rules, 'a')).toEqual([{ winner: 'c', loser: 'd' }])
+  })
+})
+
+describe('expandRules', () => {
+  const groups = [
+    { key: 'nexus:1', modIds: ['main2', 'main1'] },
+    { key: 'nexus:2', modIds: ['optional2', 'optional1'] }
+  ]
+
+  it('applies a rule to every version of both mods', () => {
+    const rules = expandRules([{ winner: 'optional1', loser: 'main1' }], groups)
+    expect(rules).toHaveLength(4)
+    expect(rules).toContainEqual({ winner: 'optional2', loser: 'main2' })
+  })
+
+  it('lets the newer rule win when versions disagree', () => {
+    const rules = expandRules(
+      [
+        { winner: 'optional1', loser: 'main1' },
+        { winner: 'main2', loser: 'optional2' }
+      ],
+      groups
+    )
+    expect(rules).toContainEqual({ winner: 'main1', loser: 'optional1' })
+    expect(rules).not.toContainEqual({ winner: 'optional1', loser: 'main1' })
+  })
+
+  it('keeps rules for mods in no group as they are', () => {
+    expect(expandRules([{ winner: 'a', loser: 'b' }], [])).toEqual([{ winner: 'a', loser: 'b' }])
   })
 })
 

@@ -279,8 +279,14 @@ export function ModList({
 
       if (!result.ok) {
         setError(result.error)
+      } else if (result.value.kind === 'conflict') {
+        const { modName, owners } = result.value.conflict
+        setError(
+          t('conflict.refused', { mod: modName, owners: owners.map((o) => o.name).join(', ') })
+        )
       } else {
-        setNotice(deployMessage(mod, result.value, { ...state, library: mods ?? [], t }))
+        const { alsoDeployed } = result.value
+        setNotice(deployMessage(mod, alsoDeployed, { ...state, library: mods ?? [], t }))
       }
     } finally {
       setBusy(null)

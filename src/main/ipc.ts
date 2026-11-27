@@ -22,7 +22,10 @@ import type {
   ModUpdate,
   ImportOutcome,
   VersionGroup,
-  LanguageInfo
+  LanguageInfo,
+  ConflictAnswer,
+  DeployConflict,
+  DeployOutcome
 } from '@shared/types'
 import type { LanguagePack } from '@shared/i18n/pack'
 import { detectInstalled } from './services/frameworks'
@@ -35,7 +38,9 @@ import { importMod } from './services/importer'
 import type { Dependency } from '@shared/requirements'
 import { gameKey, type GameManifests } from './services/manifests'
 import { createQueue } from './services/queue'
-import { type DeployContext, undeployMod } from './services/deployer'
+import { undeployMod, type ConflictError, type DeployContext } from './services/deployer'
+import { deployAnswering } from './services/conflictAnswer'
+import { expandRules } from './services/overrides'
 import { ARCHIVE_EXTENSIONS, checkArchivePath } from './services/archivePath'
 import { stagingFolderFor } from './services/staging'
 import { deployAll, purgeAll, removeAll, deployStatuses, type BulkTargets } from './services/bulk'
@@ -145,8 +150,40 @@ export function registerIpcHandlers({
       backupsDir: join(paths.data, 'backups', gameKey(gamePath)),
       manifests: games.forGame(gamePath),
       library,
-      rules: overrides.list(),
+      rules: expandRules(overrides.list(), versionGroups(library.list(), nexus.files())),
       games
+    }
+  }
+
+  async function deployWithRequirementsOf(mod: ModRecord, gamePath: string): Promise<string[]> {
+    const context = deployContext(gamePath)
+    const requirements = settings.get().autoDeployRequirements
+      ? requirementsToDeploy(mod, {
+          library: library.list(),
+          installed: await detectInstalled(gamePath),
+          deployments: Object.fromEntries(await deployStatuses(context)),
+          nexus: nexus.requirements()
+        })
+      : []
+
+    const groups = versionGroups(library.list(), nexus.files())
+    return deployWithRequirements(mod, requirements, (target) =>
+      deployVersion(context, gamePath, target, groups)
+    )
+  }
+
+  function describeConcflicts(error: ConflictError): DeployConflict {
+    const mods = library.list()
+    const nameOf = (id: string): string => mods.find((m) => m.id === id)?.name ?? 'Unknown mod'
+
+    return {
+      modId: error.modId,
+      modName: nameOf(error.modId),
+      owners: error.ownerIds.map((id) => ({
+        id,
+        name: nameOf(id),
+        files: error.conflicts.filter((c) => c.ownerModId === id).map((c) => c.path)
+      }))
     }
   }
 
@@ -345,30 +382,30 @@ export function registerIpcHandlers({
     return statuses
   })
 
-  ipcMain.handle(IpcChannels.deployMod, (_event, modId: unknown): Promise<Result<string[]>> =>
-    runExclusive(() =>
-      toResult(async () => {
-        await refuseWhileGameRuns()
-        const gamePath = currentGame()
-        await refuseWhileBisecting(gamePath)
-        const mod = findMod(modId)
-        const context = deployContext(gamePath)
+  ipcMain.handle(
+    IpcChannels.deployMod,
+    (_event, modId: unknown, answer: unknown): Promise<Result<DeployOutcome>> =>
+      runExclusive(() =>
+        toResult(async (): Promise<DeployOutcome> => {
+          if (answer !== undefined && !isConflictAnswer(answer)) {
+            throw new Error('deployMod: invalid answer')
+          }
+          await refuseWhileGameRuns()
+          const gamePath = currentGame()
+          await refuseWhileBisecting(gamePath)
+          const mod = findMod(modId)
 
-        const requirements = settings.get().autoDeployRequirements
-          ? requirementsToDeploy(mod, {
-              library: library.list(),
-              installed: await detectInstalled(gamePath),
-              deployments: Object.fromEntries(await deployStatuses(context)),
-              nexus: nexus.requirements()
-            })
-          : []
+          const result = await deployAnswering(
+            () => deployWithRequirementsOf(mod, gamePath),
+            answer,
+            (winner, loser) => overrides.add(winner, loser)
+          )
 
-        const groups = versionGroups(library.list(), nexus.files())
-        return deployWithRequirements(mod, requirements, (target) =>
-          deployVersion(context, gamePath, target, groups)
-        )
-      })
-    )
+          return result.kind === 'done'
+            ? { kind: 'deployed', alsoDeployed: result.value }
+            : { kind: 'conflict', conflict: describeConcflicts(result.conflict) }
+        })
+      )
   )
 
   ipcMain.handle(
@@ -794,6 +831,15 @@ async function refuseWhileGameRuns(): Promise<void> {
   if (await isGameRunning()) {
     throw new Error('Cyberpunk 2077 is running. Close your game first, then try again.')
   }
+}
+
+function isConflictAnswer(value: unknown): value is ConflictAnswer {
+  if (typeof value !== 'object' || value === null) {
+    return false
+  }
+  const { choice, ownerIds } = value as Record<string, unknown>
+
+  return (choice === 'replace' || choice === 'keep') && isStringArray(ownerIds)
 }
 
 function isStringArray(value: unknown): value is string[] {

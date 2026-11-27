@@ -1,5 +1,6 @@
 import { win32 } from 'path'
 import { isRecord } from '@shared/guards'
+import type { VersionGroup } from '@shared/types'
 import type { Conflict, Manifest } from './manifests'
 
 // "winner's files replace loser's files wherever both have one."
@@ -61,6 +62,27 @@ export function withoutMod(rules: readonly OverrideRule[], modId: string): Overr
   return rules.filter((rule) => rule.winner !== modId && rule.loser !== modId)
 }
 
+export function expandRules(
+  rules: readonly OverrideRule[],
+  groups: readonly VersionGroup[]
+): OverrideRule[] {
+  const versionsOf = (id: string): string[] =>
+    groups.find((group) => group.modIds.includes(id))?.modIds ?? [id]
+  const expanded: OverrideRule[] = []
+
+  for (const rule of [...rules].reverse()) {
+    for (const winner of versionsOf(rule.winner)) {
+      for (const loser of versionsOf(rule.loser)) {
+        const decided = expanded.some((other) => samePair(other, winner, loser))
+        if (winner !== loser && !decided) {
+          expanded.push({ winner, loser })
+        }
+      }
+    }
+  }
+
+  return expanded
+}
 export function parseRules(data: unknown): OverrideRule[] {
   return Array.isArray(data) ? data.filter(isRule) : []
 }

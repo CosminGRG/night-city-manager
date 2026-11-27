@@ -5,7 +5,13 @@ import { planDeploy, type DeployOperation } from './deployPlan'
 import { backUp, backupPathFor, moveFile, restore } from './backups'
 import { deepestFirst, exists, missingFolders, removeEmptyTree, removeIfNoFiles } from './folders'
 import type { ModLibrary } from './modLibrary'
-import { findConflicts, type Manifest, type ManifestEntry, type ManifestStore } from './manifests'
+import {
+  findConflicts,
+  type Conflict,
+  type Manifest,
+  type ManifestEntry,
+  type ManifestStore
+} from './manifests'
 import { heirOf, planConflicts, type OverrideRule } from './overrides'
 import { linkOrCopy } from './place'
 import { isInside } from './deployPlan'
@@ -21,13 +27,30 @@ export interface DeployContext {
 }
 
 export class ConflictError extends Error {
+  readonly modId: string
+  readonly conflicts: Conflict[]
   readonly ownerIds: string[]
 
-  constructor(message: string, ownerIds: string[]) {
+  constructor(message: string, modId: string, conflicts: Conflict[]) {
     super(message)
     this.name = 'ConflictError'
-    this.ownerIds = ownerIds
+    this.modId = modId
+    this.conflicts = conflicts
+    this.ownerIds = [...new Set(conflicts.map(({ ownerModId }) => ownerModId))]
   }
+}
+
+export function conflictIn(error: unknown): ConflictError | null {
+  if (error instanceof ConflictError) return error
+  if (error instanceof AggregateError) {
+    for (const inner of error.errors) {
+      const found = conflictIn(inner)
+      if (found) {
+        return found
+      }
+    }
+  }
+  return error instanceof Error ? conflictIn(error.cause) : null
 }
 
 export async function deployMod(
@@ -206,7 +229,7 @@ async function resolveConflicts(
     const ownerIds = [...new Set(plan.ask.map(({ ownerModId }) => ownerModId))]
     const names = ownerIds.map((id) => library.list().find((m) => m.id === id)?.name)
     const owners = names.map((name) => name ?? 'an unknown mod').join(', ')
-    throw new ConflictError(`${mod.name} would overwrite files from ${owners}.`, ownerIds)
+    throw new ConflictError(`${mod.name} would overwrite files from ${owners}.`, mod.id, plan.ask)
   }
 
   // Check every file we replace before touching anything: a changed one can't be moved safely.

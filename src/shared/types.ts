@@ -90,6 +90,22 @@ export interface ModRecord {
 
 export type DeployStatus = 'deploying' | 'deployed' | 'undeploying'
 
+export interface DeployConflict {
+  modId: string
+  modName: string
+  owners: { id: string; name: string; files: string[] }[]
+}
+
+export type DeployOutcome =
+  { kind: 'deployed'; alsoDeployed: string[] } | { kind: 'conflict'; conflict: DeployConflict }
+
+export type ConflictChoice = 'replace' | 'keep'
+
+export interface ConflictAnswer {
+  choice: ConflictChoice
+  ownerIds: string[]
+}
+
 export interface UndeployResult {
   kept: string[]
   cleaned?: CleanResult

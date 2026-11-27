@@ -4,7 +4,7 @@ import { tmpdir } from 'os'
 import { dirname, join, relative } from 'path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { ModRecord } from '@shared/types'
-import { deployMod, undeployMod, type DeployContext } from './deployer'
+import { ConflictError, conflictIn, deployMod, undeployMod, type DeployContext } from './deployer'
 import { ManifestStore } from './manifests'
 import { ModLibrary } from './modLibrary'
 
@@ -427,5 +427,25 @@ describe("replacing another mod's files", () => {
     await expect(deployMod(context, gamePath, optional)).rejects.toThrow(/changed after/)
     expect(await readFile(shared(), 'utf8')).toBe('edited')
     expect(await context.manifests.read(optional.id)).toBeNull()
+  })
+})
+
+describe('conflictIn', () => {
+  const conflict = new ConflictError('A would overwrite files from B.', 'a', [
+    { path: 'x.archive', ownerModId: 'b' }
+  ])
+
+  it('finds the conflict behind wrapped errors', () => {
+    const wrapped = new Error('A was not deployed: it needs C ...', { cause: conflict })
+    const aggregate = new AggregateError([wrapped, new Error('other')], 'switch failed')
+
+    expect(conflictIn(conflict)).toBe(conflict)
+    expect(conflictIn(wrapped)).toBe(conflict)
+    expect(conflictIn(aggregate)).toBe(conflict)
+  })
+
+  it('finds nothing in other errors', () => {
+    expect(conflictIn(new Error('disk full'))).toBeNull()
+    expect(conflictIn('nope')).toBeNull()
   })
 })

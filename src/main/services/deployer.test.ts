@@ -291,3 +291,141 @@ describe('created folders', () => {
     expect(await context.manifests.createdFolders()).toEqual([])
   })
 })
+
+describe("replacing another mod's files", () => {
+  const SHARED = 'archive/pc/mod/shared.archive'
+  const shared = (): string => game('archive', 'pc', 'mod', 'shared.archive')
+  let main: ModRecord
+  let optional: ModRecord
+
+  beforeEach(async () => {
+    main = makeMod('Main', [
+      [SHARED, SHARED],
+      ['main.archive', 'archive/pc/mod/main.archive']
+    ])
+    optional = makeMod('Optional', [[SHARED, SHARED]])
+    for (const mod of [main, optional]) {
+      await context.library.add(mod)
+      await stage(mod, mod.name)
+    }
+  })
+
+  const entry = async (mod: ModRecord): Promise<unknown> =>
+    (await context.manifests.read(mod.id))?.files.find((file) => file.path === SHARED)
+
+  it('asks when no rule decides, naming the owner', async () => {
+    await deployMod(context, gamePath, main)
+
+    const deploy = deployMod(context, gamePath, optional)
+    await expect(deploy).rejects.toThrow(/would overwrite files from Main/)
+    await expect(deploy).rejects.toMatchObject({ ownerIds: [main.id] })
+  })
+
+  it("replaces the owner's file and puts it back when the winner leaves", async () => {
+    context.rules = [{ winner: optional.id, loser: main.id }]
+    await deployMod(context, gamePath, main)
+    await deployMod(context, gamePath, optional)
+
+    expect(await readFile(shared(), 'utf8')).toBe('Optional')
+    expect(await entry(main)).toMatchObject({ overriddenBy: optional.id })
+
+    await undeployMod(context, optional)
+    expect(await readFile(shared(), 'utf8')).toBe('Main')
+    expect(await entry(main)).toEqual(
+      expect.not.objectContaining({ overriddenBy: expect.anything() })
+    )
+    expect(await entry(main)).toMatchObject({ method: 'link' })
+  })
+
+  it("keeps the owner's file when the rule says the owner wins", async () => {
+    context.rules = [{ winner: main.id, loser: optional.id }]
+    await deployMod(context, gamePath, main)
+    await deployMod(context, gamePath, optional)
+
+    expect(await readFile(shared(), 'utf8')).toBe('Main')
+    expect(await entry(optional)).toMatchObject({ overriddenBy: main.id, method: null })
+
+    await undeployMod(context, main)
+    expect(await readFile(shared(), 'utf8')).toBe('Optional')
+    expect(await exists(game('archive', 'pc', 'mod', 'main.archive'))).toBe(false)
+  })
+
+  it('ends the same whichever mod deploys first', async () => {
+    context.rules = [{ winner: optional.id, loser: main.id }]
+    await deployMod(context, gamePath, optional)
+    await deployMod(context, gamePath, main)
+
+    expect(await readFile(shared(), 'utf8')).toBe('Optional')
+    expect(await readFile(game('archive', 'pc', 'mod', 'main.archive'), 'utf8')).toBe('Main')
+    expect(await entry(main)).toMatchObject({ overriddenBy: optional.id })
+  })
+
+  it('round trip: the original game file comes back after both leave, in any order', async () => {
+    await put(shared(), 'vanilla')
+    const before = await snapshot(gamePath)
+    context.rules = [{ winner: optional.id, loser: main.id }]
+
+    await deployMod(context, gamePath, main)
+    await deployMod(context, gamePath, optional)
+    await undeployMod(context, main)
+    expect(await readFile(shared(), 'utf8')).toBe('Optional')
+
+    await undeployMod(context, optional)
+    expect(await snapshot(gamePath)).toEqual(before)
+    expect(await snapshot(context.backupsDir)).toEqual({})
+  })
+
+  it('hands the file down a chain of mods', async () => {
+    const patch = makeMod('Patch', [[SHARED, SHARED]])
+    await context.library.add(patch)
+    await stage(patch, 'Patch')
+    context.rules = [
+      { winner: optional.id, loser: main.id },
+      { winner: patch.id, loser: optional.id },
+      { winner: patch.id, loser: main.id }
+    ]
+    for (const mod of [main, optional, patch]) await deployMod(context, gamePath, mod)
+    expect(await readFile(shared(), 'utf8')).toBe('Patch')
+
+    await undeployMod(context, optional)
+    expect(await entry(main)).toMatchObject({ overriddenBy: patch.id })
+
+    await undeployMod(context, patch)
+    expect(await readFile(shared(), 'utf8')).toBe('Main')
+  })
+
+  it('gives the file back when the winner fails halfway', async () => {
+    const broken = makeMod('Broken', [
+      [SHARED, SHARED],
+      ['missing.archive', 'archive/pc/mod/broken.archive']
+    ])
+    await context.library.add(broken)
+    await put(join(context.modsDir, broken.folder, SHARED), 'Broken')
+    await put(shared(), 'vanilla')
+    context.rules = [{ winner: broken.id, loser: main.id }]
+    await deployMod(context, gamePath, main)
+
+    await expect(deployMod(context, gamePath, broken)).rejects.toThrow()
+
+    expect(await readFile(shared(), 'utf8')).toBe('Main')
+    expect(await entry(main)).toMatchObject({ backedUp: true })
+    expect(await entry(main)).toEqual(
+      expect.not.objectContaining({ overriddenBy: expect.anything() })
+    )
+    expect(await context.manifests.read(broken.id)).toBeNull()
+
+    await undeployMod(context, main)
+    expect(await readFile(shared(), 'utf8')).toBe('vanilla')
+  })
+
+  it('refuses to replace a file the owner changed after deploy', async () => {
+    context.rules = [{ winner: optional.id, loser: main.id }]
+    await deployMod(context, gamePath, main)
+    await writeFile(`${shared()}.tmp`, 'edited')
+    await rename(`${shared()}.tmp`, shared())
+
+    await expect(deployMod(context, gamePath, optional)).rejects.toThrow(/changed after/)
+    expect(await readFile(shared(), 'utf8')).toBe('edited')
+    expect(await context.manifests.read(optional.id)).toBeNull()
+  })
+})

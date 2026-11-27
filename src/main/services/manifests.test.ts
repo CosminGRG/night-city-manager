@@ -80,6 +80,17 @@ describe('findConflicts', () => {
     expect(findConflicts(['archive/pc/mod/a.archive'], manifests, ME, GAME)).toEqual([])
   })
 
+  it('skips a file another mod has replaced', () => {
+    const OTHER = randomUUID()
+    const replaced = manifest(OWNER, ['archive/pc/mod/a.archive'])
+    replaced.files[0].overriddenBy = OTHER
+    const manifests = [replaced, manifest(OTHER, ['archive/pc/mod/a.archive'])]
+
+    expect(findConflicts(['archive/pc/mod/a.archive'], manifests, ME, GAME)).toEqual([
+      { path: 'archive/pc/mod/a.archive', ownerModId: OTHER }
+    ])
+  })
+
   it('finds nothing when no path is owned', () => {
     const manifests = [manifest(OWNER, ['archive/pc/mod/other.archive'])]
     expect(findConflicts(['archive/pc/mod/a.archive'], manifests, ME, GAME)).toEqual([])

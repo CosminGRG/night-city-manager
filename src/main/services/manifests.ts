@@ -12,6 +12,7 @@ export interface ManifestEntry {
   source: string
   method: PlaceMethod | null
   backedUp: boolean
+  overriddenBy?: string
 }
 
 export interface Manifest {
@@ -217,7 +218,9 @@ export function findConflicts(
   for (const manifest of manifests) {
     if (manifest.modId === modId) continue
     if (win32.resolve(manifest.gamePath).toLowerCase() !== game) continue
-    for (const file of manifest.files) owners.set(file.path.toLowerCase(), manifest.modId)
+    for (const file of manifest.files) {
+      if (file.overriddenBy === undefined) owners.set(file.path.toLowerCase(), manifest.modId)
+    }
   }
 
   return paths.flatMap((path) => {

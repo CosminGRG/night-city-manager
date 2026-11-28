@@ -80,6 +80,7 @@ export const EN = {
   'import.title': 'Import mods',
   'import.dropTitle': 'Drag mod archives anywhere into the window',
   'import.choose': 'Choose archives',
+  'import.fromVortex': 'Import from Vortex',
   'import.getMore': 'Get more mods on Nexus Mods',
   'import.clearFinished': 'Clear finished',
   'import.empty': 'Archives you import will show up here.',
@@ -98,6 +99,20 @@ export const EN = {
   'import.answer': 'Choose...',
   'import.versionOf': 'Version of {name}',
   'import.separate': 'Separate mod',
+  'vortex.title': 'Import from Vortex',
+  'vortex.loading': "Reading Vortex's downloads...",
+  'vortex.intro':
+    'Fixer imports the archives Vortex downloaded. The mods you installed in Vortex are ticked.',
+  'vortex.deployed':
+    'Vortex still has mods in your game folder. Purge them in Vortex and close it before you deploy mods with Fixer.',
+  'vortex.noStaging':
+    "Fixer couldn't find Vortex's mod folder, so it can't tell which mods you installed.",
+  'vortex.empty': "There are no mod archives in Vortex's downloads.",
+  'vortex.legend': 'Archives to import',
+  'vortex.status.installed': 'Installed',
+  'vortex.status.notInstalled': 'Not installed',
+  'vortex.status.inLibrary': 'In your library',
+  'vortex.import': { one: 'Import {count} mod', other: 'Import {count} mods' },
   'versionLink.title': 'Is {name} a version of another mod?',
   'versionLink.intro':
     "Its archive name doesn't follow the Nexus Mods format, so Fixer can't tell. If it's a version of a mod you have, pick that mod.",

@@ -20,6 +20,7 @@ import type { Translate } from '@shared/i18n/translate'
 import type { LinkOption } from '@renderer/versionsView'
 import { useI18n, useT } from '@renderer/i18n/context'
 import { VersionLinkDialog } from '@renderer/components/VersionLinkDialog'
+import { VortexImportDialog } from '@renderer/components/VortexImportDialog'
 import './ImportView.css'
 
 const NEXUS_URL = 'https://www.nexusmods.com/cyberpunk2077'
@@ -77,6 +78,7 @@ export function ImportView({ queue, onPick }: ImportViewProps): React.JSX.Elemen
   const finished = items.filter(isFinished)
   const [linking, setLinking] = useState<ImportItem | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [fromVortex, setFromVortex] = useState(false)
   const { t, language } = useI18n()
 
   async function handleLink(item: ImportItem, target: LinkOption | null): Promise<void> {
@@ -101,9 +103,12 @@ export function ImportView({ queue, onPick }: ImportViewProps): React.JSX.Elemen
         <PackagePlus size={36} aria-hidden="true" />
         <p className="drop-zone-title">{t('import.dropTitle')}</p>
         <p className="muted">.zip, .7z, .rar</p>
-        <button className="primary" onClick={onPick}>
-          {t('import.choose')}
-        </button>
+        <div className="drop-zone-actions">
+          <button className="primary" onClick={onPick}>
+            {t('import.choose')}
+          </button>
+          <button onClick={() => setFromVortex(true)}>{t('import.fromVortex')}</button>
+        </div>
       </div>
 
       <a className="button-link nexus-button" href={NEXUS_URL} target="_blank" rel="noreferrer">
@@ -140,6 +145,10 @@ export function ImportView({ queue, onPick }: ImportViewProps): React.JSX.Elemen
           onSave={(target) => handleLink(linking, target)}
           onClose={() => setLinking(null)}
         />
+      )}
+
+      {fromVortex && (
+        <VortexImportDialog onImport={queue.add} onClose={() => setFromVortex(false)} />
       )}
     </section>
   )

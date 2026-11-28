@@ -1,0 +1,67 @@
+.vortex-deployed {
+  margin-top: var(--space-3);
+  color: var(--warning);
+}
+
+.vortex-deployed svg {
+  flex-shrink: 0;
+}
+
+.vortex-note {
+  margin-top: var(--space-3);
+}
+
+.vortex-list {
+  min-width: 0;
+  max-height: 280px;
+  margin-top: var(--space-3);
+  padding: var(--space-1);
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.vortex-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 6.5em;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 4px var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.vortex-row:hover {
+  background: var(--surface-2);
+}
+
+.vortex-row input {
+  accent-color: var(--primary);
+}
+
+.vortex-row.in-library {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.vortex-row.in-library:hover {
+  background: none;
+}
+
+.vortex-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vortex-version,
+.vortex-status {
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.vortex-row.installed .vortex-status {
+  color: var(--success);
+}

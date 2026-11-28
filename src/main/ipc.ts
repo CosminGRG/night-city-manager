@@ -25,7 +25,8 @@ import type {
   LanguageInfo,
   ConflictAnswer,
   DeployConflict,
-  DeployOutcome
+  DeployOutcome,
+  VortexScan
 } from '@shared/types'
 import type { LanguagePack } from '@shared/i18n/pack'
 import { detectInstalled } from './services/frameworks'
@@ -76,6 +77,7 @@ import {
   listLanguages,
   loadLanguage
 } from './services/languages'
+import { scanVortex } from './services/vortex'
 
 interface IpcDependencies {
   settings: SettingsStore
@@ -698,6 +700,10 @@ export function registerIpcHandlers({
 
   ipcMain.handle(IpcChannels.getVersionGroups, (): VersionGroup[] =>
     versionGroups(library.list(), nexus.files())
+  )
+
+  ipcMain.handle(IpcChannels.scanVortex, (): Promise<Result<VortexScan>> =>
+    toResult(() => scanVortex(currentGame(), app.getPath('appData'), library.list()))
   )
 
   ipcMain.handle(IpcChannels.listLogs, (): Promise<Result<GameLogs>> =>

@@ -1,8 +1,88 @@
 import { posix, win32 } from 'path'
-import type { ModRecord, VortexArchive, VortexStatus } from '@shared/types'
+import type { Dirent } from 'fs'
+import { readdir, readFile } from 'fs/promises'
+import { isRecord } from '@shared/guards'
+import type { ModRecord, VortexArchive, VortexStatus, VortexScan } from '@shared/types'
 import { DOWNLOADED_AGAIN, parseArchiveName, sameNexusFile, type ArchiveName } from './archiveName'
 import { ARCHIVE_EXTENSIONS } from './archivePath'
 import { findDuplicate } from './importer'
+
+const GAME = 'cyberpunk2077'
+const DOWNLOADS_MARKER = '__vortex_downloads_folder'
+const STAGING_MARKER = '__vortex_staging_folder'
+const DEPLOYMENT_FILE = 'vortex.deployment.json'
+
+export async function scanVortex(
+  gamePath: string,
+  appData: string,
+  library: ModRecord[]
+): Promise<VortexScan> {
+  const downloads = win32.join(appData, 'Vortex', 'downloads', GAME)
+  if (!(await readMarker(win32.dirname(downloads), DOWNLOADS_MARKER))) {
+    throw new Error(`Fixer couldn't find Vortex's downloads in "${downloads}".`)
+  }
+
+  const deployment = await readJson(win32.join(gamePath, DEPLOYMENT_FILE))
+  const staging = await findStaging(stagingCandidates(gamePath, appData, deployment))
+  const files = await namesIn(downloads, (entry) => entry.isFile())
+  const installed = staging === null ? null : await namesIn(staging, (entry) => entry.isDirectory())
+
+  return {
+    downloads,
+    staging,
+    deployed: deployment !== null,
+    archives: vortexArchives(downloads, files, installed, library)
+  }
+}
+
+export function stagingCandidates(
+  gamePath: string,
+  appData: string,
+  deployment: unknown
+): string[] {
+  const candidates = [
+    win32.join(win32.parse(gamePath).root, 'Vortex Mods', GAME),
+    win32.join(appData, 'Vortex', GAME, 'mods')
+  ]
+
+  const named = isRecord(deployment) ? deployment.stagingPath : null
+
+  // drive path only
+  return typeof named === 'string' && /^[a-z]:[\\/]/i.test(named)
+    ? [win32.normalize(named), ...candidates]
+    : candidates
+}
+
+async function findStaging(candidates: string[]): Promise<string | null> {
+  for (const folder of candidates) {
+    const marker = await readMarker(folder, STAGING_MARKER)
+    if (marker?.game === GAME) {
+      return folder
+    }
+  }
+
+  return null
+}
+
+async function readMarker(folder: string, name: string): Promise<Record<string, unknown> | null> {
+  const data = await readJson(win32.join(folder, name))
+  return isRecord(data) ? data : null
+}
+
+//readJsonFile renames broken files
+async function readJson(path: string): Promise<unknown> {
+  try {
+    return JSON.parse(await readFile(path, 'utf8'))
+  } catch {
+    //not there
+    return null
+  }
+}
+
+async function namesIn(folder: string, wanted: (entry: Dirent) => boolean): Promise<string[]> {
+  const entries = await readdir(folder, { withFileTypes: true })
+  return entries.filter(wanted).map((entry) => entry.name)
+}
 
 export function vortexArchives(
   folder: string,

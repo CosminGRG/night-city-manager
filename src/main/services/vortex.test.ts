@@ -1,7 +1,9 @@
-import { win32 } from 'path'
-import { describe, expect, it } from 'vitest'
+import { mkdir, mkdtemp, rm, writeFile } from 'fs/promises'
+import { tmpdir } from 'os'
+import { join, win32 } from 'path'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { ModRecord } from '@shared/types'
-import { vortexArchives } from './vortex'
+import { scanVortex, stagingCandidates, vortexArchives } from './vortex'
 
 const FOLDER = 'C:\\Vortex\\downloads\\cyberpunk2077'
 const NULLIFIER = 'TheNullifier 23091 1.4.8 2026-11-09T00-15Z aI50IA8RU'
@@ -56,5 +58,89 @@ describe('vortexArchives', () => {
   it('counts a second download as installed when Vortex installed it', () => {
     const rows = vortexArchives(FOLDER, ['My Mod (1).zip'], ['My Mod'], [])
     expect(rows[0].status).toBe('installed')
+  })
+})
+
+describe('stagingCandidates', () => {
+  const GAME = 'E:\\Steam\\Cyberpunk 2077'
+  const APP_DATA = 'C:\\Users\\V\\AppData\\Roaming'
+  const DEFAULTS = [
+    'E:\\Vortex Mods\\cyberpunk2077',
+    'C:\\Users\\V\\AppData\\Roaming\\Vortex\\cyberpunk2077\\mods'
+  ]
+
+  it("tries the folder Vortex's deployment names first", () => {
+    const deployment = { stagingPath: 'D:\\Staging\\cyberpunk2077' }
+    expect(stagingCandidates(GAME, APP_DATA, deployment)).toEqual([
+      'D:\\Staging\\cyberpunk2077',
+      ...DEFAULTS
+    ])
+  })
+
+  it('ignores a missing or network staging path', () => {
+    expect(stagingCandidates(GAME, APP_DATA, null)).toEqual(DEFAULTS)
+    expect(stagingCandidates(GAME, APP_DATA, { stagingPath: '\\\\server\\mods' })).toEqual(DEFAULTS)
+  })
+})
+
+describe('scanVortex', () => {
+  let root: string
+  let appData: string
+  let game: string
+  let downloads: string
+
+  beforeEach(async () => {
+    root = await mkdtemp(join(tmpdir(), 'ncm-vortex-'))
+    appData = join(root, 'AppData')
+    game = join(root, 'game')
+    downloads = join(appData, 'Vortex', 'downloads', 'cyberpunk2077')
+    await mkdir(downloads, { recursive: true })
+    await mkdir(game)
+    await writeFile(join(appData, 'Vortex', 'downloads', '__vortex_downloads_folder'), '{}')
+    await writeFile(join(downloads, 'Installed.zip'), '')
+    await writeFile(join(downloads, 'Not installed.7z'), '')
+  })
+
+  afterEach(async () => {
+    await rm(root, { recursive: true, force: true })
+  })
+
+  async function makeStaging(folder: string, gameId = 'cyberpunk2077'): Promise<void> {
+    await mkdir(join(folder, 'Installed'), { recursive: true })
+    await writeFile(join(folder, '__vortex_staging_folder'), JSON.stringify({ game: gameId }))
+  }
+
+  it("reads the downloads and Vortex's default mod folder", async () => {
+    const staging = join(appData, 'Vortex', 'cyberpunk2077', 'mods')
+    await makeStaging(staging)
+
+    const scan = await scanVortex(game, appData, [])
+    expect(scan).toMatchObject({ downloads, staging, deployed: false })
+    expect(scan.archives.map(({ name, status }) => [name, status])).toEqual([
+      ['Installed', 'installed'],
+      ['Not installed', 'not-installed']
+    ])
+  })
+
+  it("uses the mod folder named by Vortex's deployment file", async () => {
+    const staging = join(root, 'Vortex Mods')
+    await makeStaging(staging)
+    await writeFile(join(game, 'vortex.deployment.json'), JSON.stringify({ stagingPath: staging }))
+
+    expect(await scanVortex(game, appData, [])).toMatchObject({ staging, deployed: true })
+  })
+
+  it('says unknown when the mod folder belongs to another game', async () => {
+    await makeStaging(join(appData, 'Vortex', 'cyberpunk2077', 'mods'), 'skyrimse')
+
+    const scan = await scanVortex(game, appData, [])
+    expect(scan.staging).toBeNull()
+    expect(scan.archives.every((archive) => archive.status === 'unknown')).toBe(true)
+  })
+
+  it("refuses when Vortex's downloads folder is not there", async () => {
+    await expect(scanVortex(game, join(root, 'Elsewhere'), [])).rejects.toThrow(
+      "couldn't find Vortex's downloads"
+    )
   })
 })

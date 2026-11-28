@@ -101,6 +101,15 @@ export interface VortexArchive {
   libraryName: string | null
 }
 
+export interface VortexScan {
+  downloads: string
+  //Vortex mod folder or null when we can't find it
+  staging: string | null
+  //Votex still has mods deployed in the game folder
+  deployed: boolean
+  archives: VortexArchive[]
+}
+
 export interface DeployConflict {
   modId: string
   modName: string

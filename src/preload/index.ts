@@ -21,6 +21,7 @@ const api: NightCityApi = {
   setConfirmDependents: (enabled) => ipcRenderer.invoke(IpcChannels.setConfirmDependents, enabled),
   listMods: () => ipcRenderer.invoke(IpcChannels.listMods),
   pickArchives: () => ipcRenderer.invoke(IpcChannels.pickArchives),
+  pickFolders: () => ipcRenderer.invoke(IpcChannels.pickFolders),
   importMod: (path) => ipcRenderer.invoke(IpcChannels.importMod, path),
   getPathForFile: (file) => webUtils.getPathForFile(file),
   getInstalledDependencies: () => ipcRenderer.invoke(IpcChannels.getInstalledDependencies),

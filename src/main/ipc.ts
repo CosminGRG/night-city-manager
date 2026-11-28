@@ -354,12 +354,27 @@ export function registerIpcHandlers({
 
   ipcMain.handle(IpcChannels.pickArchives, async (event): Promise<string[] | null> => {
     const window = BrowserWindow.fromWebContents(event.sender)
-    if (!window) return null
+    if (!window) {
+      return null
+    }
 
     const { canceled, filePaths } = await dialog.showOpenDialog(window, {
       title: 'Import mod archives',
       properties: ['openFile', 'multiSelections'],
       filters: [{ name: 'Mod archives', extensions: ARCHIVE_EXTENSIONS.map((ext) => ext.slice(1)) }]
+    })
+    return canceled ? null : filePaths
+  })
+
+  ipcMain.handle(IpcChannels.pickFolders, async (event): Promise<string[] | null> => {
+    const window = BrowserWindow.fromWebContents(event.sender)
+    if (!window) {
+      return null
+    }
+
+    const { canceled, filePaths } = await dialog.showOpenDialog(window, {
+      title: 'Import mod folders',
+      properties: ['openDirectory', 'multiSelections']
     })
     return canceled ? null : filePaths
   })

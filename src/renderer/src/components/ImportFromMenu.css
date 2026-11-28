@@ -1,0 +1,12 @@
+.import-from {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.menu-hint {
+  display: block;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 12px;
+}

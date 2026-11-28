@@ -13,7 +13,8 @@
 
 .manager-list {
   min-width: 0;
-  max-height: 280px;
+  /* Shorter on small windows, so the dialog never needs its own scrollbar. */
+  max-height: clamp(120px, calc(100vh - 380px), 280px);
   margin-top: var(--space-3);
   padding: var(--space-1);
   overflow-y: auto;

@@ -56,6 +56,7 @@ export const IpcChannels = {
   revealMod: 'mod:reveal',
   openNexusPage: 'mod:open-nexus',
   pickArchives: 'mod:pick-archives',
+  pickFolders: 'mod:pick-folders',
   runBulk: 'mod:bulk',
   runBulkSelected: 'mod:bulk-selected',
   getModsFolder: 'mods-folder:get',
@@ -104,6 +105,7 @@ export interface NightCityApi {
   setConfirmDependents(enabled: boolean): Promise<Result<Settings>>
   listMods(): Promise<ModRecord[]>
   pickArchives(): Promise<string[] | null>
+  pickFolders(): Promise<string[] | null>
   importMod(path: string): Promise<Result<ImportOutcome>>
   getPathForFile(file: File): string
   getInstalledDependencies(): Promise<Dependency[]>

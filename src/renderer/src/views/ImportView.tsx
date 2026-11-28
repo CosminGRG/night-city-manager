@@ -22,6 +22,7 @@ import type { LinkOption } from '@renderer/versionsView'
 import { useI18n, useT } from '@renderer/i18n/context'
 import { VersionLinkDialog } from '@renderer/components/VersionLinkDialog'
 import { ManagerImportDialog } from '@renderer/components/ManagerImportDialog'
+import { ImportFromMenu } from '@renderer/components/ImportFromMenu'
 import './ImportView.css'
 
 const NEXUS_URL = 'https://www.nexusmods.com/cyberpunk2077'
@@ -82,6 +83,13 @@ export function ImportView({ queue, onPick }: ImportViewProps): React.JSX.Elemen
   const [manager, setManager] = useState<ManagerId | null>(null)
   const { t, language } = useI18n()
 
+  async function pickFolders(): Promise<void> {
+    const paths = await window.api.pickFolders()
+    if (paths) {
+      queue.add(paths)
+    }
+  }
+
   async function handleLink(item: ImportItem, target: LinkOption | null): Promise<void> {
     if (!item.mod) {
       return
@@ -108,7 +116,7 @@ export function ImportView({ queue, onPick }: ImportViewProps): React.JSX.Elemen
           <button className="primary" onClick={onPick}>
             {t('import.choose')}
           </button>
-          <button onClick={() => setManager('vortex')}>{t('import.fromVortex')}</button>
+          <ImportFromMenu onManager={setManager} onFolders={pickFolders} />{' '}
         </div>
       </div>
 

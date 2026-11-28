@@ -90,6 +90,17 @@ export interface ModRecord {
 
 export type DeployStatus = 'deploying' | 'deployed' | 'undeploying'
 
+export type VortexStatus = 'installed' | 'not-installed' | 'unknown' | 'in-library'
+
+export interface VortexArchive {
+  path: string
+  name: string
+  version: string | null
+  status: VortexStatus
+  //the libary mod it alerady is
+  libraryName: string | null
+}
+
 export interface DeployConflict {
   modId: string
   modName: string

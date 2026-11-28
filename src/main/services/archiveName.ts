@@ -3,7 +3,7 @@ import type { NexusFileRef } from '@shared/types'
 
 const NEXUS_NAME = /^(.+) (\d+) (\S+) \d{4}-\d{2}-\d{2}T\d{2}-\d{2}Z (\S+)$/
 const NEXUS_CLASSIC_NAME = /^(.+?)-(\d+)-(.+)-(\d{10})$/
-const DOWNLOADED_AGAIN = / \(\d+\)$/
+export const DOWNLOADED_AGAIN = / \(\d+\)$/
 
 export interface ArchiveName {
   name: string

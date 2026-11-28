@@ -1,17 +1,20 @@
 import { randomUUID } from 'crypto'
 import { readdir, rm } from 'fs/promises'
-import { basename } from 'path'
+import { win32 } from 'path'
 import type { ImportOutcome, ModRecord } from '@shared/types'
 import { parseArchiveName, sameNexusFile, type ArchiveName } from './archiveName'
+import type { ImportSource } from './archivePath'
 import { classify, isSafePath, normalizePath } from './classifier'
+import { isInside } from './deployPlan'
 import { uniqueFolderName } from './folderName'
 import type { ModLibrary } from './modLibrary'
 import { listArchive } from './sevenZip'
-import { stageArchive } from './staging'
+import { listFolder, stageArchive, stageFolder } from './staging'
 
 export interface ImportContext {
   sevenZip: string
   modsDir: string
+  gamePath: string | null
   library: ModLibrary
 }
 
@@ -32,10 +35,13 @@ export function findDuplicate(archive: ArchiveName, library: ModRecord[]): ModRe
   return duplicate ?? null
 }
 
-export async function importMod(context: ImportContext, archive: string): Promise<ImportOutcome> {
-  const { sevenZip, modsDir, library } = context
-  const archiveFile = basename(archive)
-  const parsed = parseArchiveName(archiveFile)
+export async function importMod(
+  context: ImportContext,
+  source: ImportSource
+): Promise<ImportOutcome> {
+  const { sevenZip, modsDir, gamePath, library } = context
+  const sourceName = win32.basename(source.path)
+  const parsed = parseArchiveName(sourceName)
   const { name, version, nexusModId } = parsed
 
   const duplicate = findDuplicate(parsed, library.list())
@@ -43,21 +49,31 @@ export async function importMod(context: ImportContext, archive: string): Promis
     return { kind: 'duplicate', mod: duplicate }
   }
 
-  const files = await listArchive(sevenZip, archive)
+  if (source.kind === 'folder') {
+    checkFolderPlace(source.path, modsDir, gamePath)
+  }
+
+  const files =
+    source.kind === 'archive'
+      ? await listArchive(sevenZip, source.path)
+      : await listFolder(source.path)
   if (files.some((file) => !isSafePath(normalizePath(file)))) {
-    throw new Error('This archive contains unsafe paths and was not imported.')
+    throw new Error('This mod contains unsafe paths and was not imported.')
   }
 
   const plan = classify({ files, modName: name })
   const folder = uniqueFolderName(name, await listFolders(modsDir))
-  const staged = await stageArchive(sevenZip, archive, modsDir, folder)
+  const staged =
+    source.kind === 'archive'
+      ? await stageArchive(sevenZip, source.path, modsDir, folder)
+      : await stageFolder(source.path, modsDir, folder)
 
   const mod: ModRecord = {
     id: randomUUID(),
     name,
     version,
     nexusModId,
-    archive: archiveFile,
+    archive: sourceName,
     folder,
     plan,
     importedAt: new Date().toISOString()
@@ -71,6 +87,19 @@ export async function importMod(context: ImportContext, archive: string): Promis
   }
 
   return { kind: 'imported', mod }
+}
+
+function checkFolderPlace(folder: string, modsDir: string, gamePath: string | null): void {
+  if (overlaps(folder, modsDir)) {
+    throw new Error(`"${folder}" is part of Fixer's mods folder.`)
+  }
+  if (gamePath !== null && overlaps(folder, gamePath)) {
+    throw new Error(`"${folder}" is part of your game folder.`)
+  }
+}
+
+function overlaps(a: string, b: string): boolean {
+  return win32.relative(a, b) === '' || isInside(a, b) || isInside(b, a)
 }
 
 async function listFolders(dir: string): Promise<string[]> {

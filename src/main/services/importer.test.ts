@@ -1,9 +1,10 @@
-import { mkdtemp, readdir, rm } from 'fs/promises'
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { importMod, findDuplicate, type ImportContext } from './importer'
 import { parseArchiveName } from './archiveName'
+import type { ImportSource } from './archivePath'
 import { ModLibrary } from './modLibrary'
 import { makeZip, SEVEN_ZIP } from './testArchives'
 import type { ModRecord } from '@shared/types'
@@ -18,6 +19,7 @@ beforeEach(async () => {
   context = {
     sevenZip: SEVEN_ZIP,
     modsDir: join(work, 'mods'),
+    gamePath: join(work, 'game'),
     library: new ModLibrary(join(work, 'data', 'mods.json'))
   }
 })
@@ -26,6 +28,16 @@ afterEach(async () => {
   await rm(work, { recursive: true, force: true })
 })
 
+function archive(path: string): ImportSource {
+  return { kind: 'archive', path }
+}
+
+async function makeFolder(path: string): Promise<ImportSource> {
+  await mkdir(join(path, 'archive', 'pc', 'mod'), { recursive: true })
+  await writeFile(join(path, 'archive', 'pc', 'mod', 'a.archive'), 'x')
+  return { kind: 'folder', path }
+}
+
 describe('importMod', () => {
   it('imports a Nexus archive into the library and the mods folder', async () => {
     const zip = await makeZip(work, NEXUS_NAME, {
@@ -33,7 +45,7 @@ describe('importMod', () => {
       'readme.txt': 'r'
     })
 
-    const outcome = await importMod(context, zip)
+    const outcome = await importMod(context, archive(zip))
     expect(outcome.kind).toBe('imported')
 
     const { mod } = outcome
@@ -53,8 +65,8 @@ describe('importMod', () => {
   it('does not import the same Nexus file twice', async () => {
     const zip = await makeZip(work, NEXUS_NAME, { 'archive/pc/mod/a.archive': 'x' })
 
-    const first = await importMod(context, zip)
-    const second = await importMod(context, zip)
+    const first = await importMod(context, archive(zip))
+    const second = await importMod(context, archive(zip))
 
     expect(second).toEqual({ kind: 'duplicate', mod: first.mod })
     expect(context.library.list()).toHaveLength(1)
@@ -64,8 +76,8 @@ describe('importMod', () => {
   it('gives a second import of an archive without a Nexus name its own folder', async () => {
     const zip = await makeZip(work, 'My Mod.zip', { 'archive/pc/mod/a.archive': 'x' })
 
-    await importMod(context, zip)
-    const second = await importMod(context, zip)
+    await importMod(context, archive(zip))
+    const second = await importMod(context, archive(zip))
 
     expect(second.mod.folder).toBe('My Mod (2)')
     expect(context.library.list()).toHaveLength(2)
@@ -74,10 +86,34 @@ describe('importMod', () => {
   it('leaves nothing behind when extraction fails', async () => {
     const zip = await makeZip(work, 'locked.zip', { 'archive/pc/mod/a.archive': 'x' }, 'secret')
 
-    await expect(importMod(context, zip)).rejects.toThrow('password-protected')
+    await expect(importMod(context, archive(zip))).rejects.toThrow('password-protected')
 
     expect(context.library.list()).toEqual([])
     expect(await readdir(context.modsDir).catch(() => [])).toEqual([])
+  })
+
+  it("imports another manager's mod folder, reading a Nexus name", async () => {
+    const name = 'TheNullifier 23091 1.4.8 2026-11-09T00-15Z aI50IA8RU'
+    const source = await makeFolder(join(work, 'Vortex Mods', name))
+
+    const { mod } = await importMod(context, source)
+
+    expect(mod).toMatchObject({ name: 'TheNullifier', version: '1.4.8', nexusModId: 23091 })
+    expect(mod.archive).toBe(name)
+    expect(mod.plan.types).toEqual(['archive'])
+    expect(await readdir(context.modsDir)).toEqual(['TheNullifier'])
+    expect(await readdir(source.path)).toEqual(['archive'])
+  })
+
+  it('refuses a folder that is or holds the mods folder or the game folder', async () => {
+    const insideMods = await makeFolder(join(work, 'mods', 'Some Mod'))
+    const game = await makeFolder(join(work, 'game'))
+
+    await expect(importMod(context, insideMods)).rejects.toThrow("part of Fixer's mods folder")
+    await expect(importMod(context, game)).rejects.toThrow('part of your game folder')
+    await expect(importMod(context, { kind: 'folder', path: work })).rejects.toThrow(
+      "part of Fixer's mods folder"
+    )
   })
 })
 

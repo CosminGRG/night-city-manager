@@ -1,5 +1,6 @@
 import { posix } from 'path'
 import type { NexusFileRef } from '@shared/types'
+import { ARCHIVE_EXTENSIONS } from './archivePath'
 
 const NEXUS_NAME = /^(.+) (\d+) (\S+) \d{4}-\d{2}-\d{2}T\d{2}-\d{2}Z (\S+)$/
 const NEXUS_CLASSIC_NAME = /^(.+?)-(\d+)-(.+)-(\d{10})$/
@@ -23,8 +24,12 @@ export function sameNexusFile(a: NexusFileRef, b: NexusFileRef): boolean {
   return false
 }
 
+//fileName is archive, or a mod folder from another manager. Only archive extension is cut
 export function parseArchiveName(fileName: string): ArchiveName {
-  const base = posix.parse(fileName).name
+  const extension = posix.extname(fileName).toLowerCase()
+  const base = ARCHIVE_EXTENSIONS.includes(extension)
+    ? fileName.slice(0, -extension.length)
+    : fileName
   const original = base.replace(DOWNLOADED_AGAIN, '')
 
   const current = original.match(NEXUS_NAME)

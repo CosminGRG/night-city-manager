@@ -20,7 +20,7 @@ export async function scanVortex(
 ): Promise<VortexScan> {
   const downloads = await downloadsIn(picked ?? win32.join(appData, 'Vortex', 'downloads'))
   if (picked !== undefined && downloads === null) {
-    throw new Error(`"${picked}" is not the Vortex downloads folder.`)
+    throw new Error(`"${picked}" is not Vortex's downloads folder.`)
   }
 
   const deployment = await readJson(win32.join(gamePath, DEPLOYMENT_FILE))

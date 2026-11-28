@@ -1,8 +1,8 @@
-import { mkdtemp, readdir, rm, writeFile } from 'fs/promises'
+import { mkdir, mkdtemp, readdir, rm, symlink, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { stageArchive } from './staging'
+import { stageArchive, stageFolder, listFolder } from './staging'
 import { makeZip, SEVEN_ZIP } from './testArchives'
 
 let work: string
@@ -46,5 +46,38 @@ describe('stageArchive', () => {
 
     await expect(stageArchive(SEVEN_ZIP, fake, mods, 'Fake')).rejects.toThrow()
     expect(await readdir(mods, { withFileTypes: false }).catch(() => [])).toEqual([])
+  })
+})
+
+describe('folders', () => {
+  let source: string
+
+  beforeEach(async () => {
+    source = join(work, 'Other Manager', 'My Mod')
+    await mkdir(join(source, 'archive', 'pc', 'mod'), { recursive: true })
+    await writeFile(join(source, 'archive', 'pc', 'mod', 'a.archive'), 'x')
+    await writeFile(join(source, 'meta.ini'), '[General]')
+  })
+
+  it('lists the files of a folder like an archive listing', async () => {
+    expect((await listFolder(source)).sort()).toEqual([
+      join('archive', 'pc', 'mod', 'a.archive'),
+      'meta.ini'
+    ])
+  })
+
+  it('refuses a folder with a link inside', async () => {
+    await symlink(work, join(source, 'outside'), 'junction')
+    await expect(listFolder(source)).rejects.toThrow('contains links')
+  })
+
+  it('copies a folder into the mods folder and leaves the original', async () => {
+    const folder = await stageFolder(source, mods, 'My Mod')
+
+    expect(await readdir(mods)).toEqual(['My Mod'])
+    expect(await readdir(folder, { recursive: true })).toContain(
+      join('archive', 'pc', 'mod', 'a.archive')
+    )
+    expect(await readdir(source)).toEqual(['archive', 'meta.ini'])
   })
 })

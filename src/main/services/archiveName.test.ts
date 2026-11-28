@@ -84,4 +84,13 @@ describe('parseArchiveName', () => {
     })
     expect(parseArchiveName('My Mod (2).zip').name).toBe('My Mod (2)')
   })
+
+  it('reads a mod folder without cutting a version off as an extension', () => {
+    const vortex = parseArchiveName('TheNullifier 23091 1.4.8 2026-11-09T00-15Z aI50IA8RU')
+    expect(vortex).toMatchObject({ name: 'TheNullifier', version: '1.4.8', nexusModId: 23091 })
+
+    expect(parseArchiveName('RadioExt 2.92 4591 2.92 2026').name).toBe(
+      'RadioExt 2.92 4591 2.92 2026'
+    )
+  })
 })

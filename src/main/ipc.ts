@@ -42,7 +42,7 @@ import { createQueue } from './services/queue'
 import { undeployMod, type ConflictError, type DeployContext } from './services/deployer'
 import { deployAnswering } from './services/conflictAnswer'
 import { expandRules } from './services/overrides'
-import { ARCHIVE_EXTENSIONS, checkArchivePath } from './services/archivePath'
+import { ARCHIVE_EXTENSIONS, checkImportPath } from './services/archivePath'
 import { stagingFolderFor } from './services/staging'
 import { deployAll, purgeAll, removeAll, deployStatuses, type BulkTargets } from './services/bulk'
 import type { RemoveContext } from './services/removal'
@@ -354,10 +354,15 @@ export function registerIpcHandlers({
   ipcMain.handle(IpcChannels.importMod, (_event, path: unknown): Promise<Result<ImportOutcome>> =>
     runImport(() =>
       toResult(async () => {
-        const archive = await checkArchivePath(path)
+        const source = await checkImportPath(path)
         const outcome = await importMod(
-          { sevenZip: paths.sevenZip, modsDir: modsDir(), library },
-          archive
+          {
+            sevenZip: paths.sevenZip,
+            modsDir: modsDir(),
+            gamePath: settings.get().gamePath,
+            library
+          },
+          source
         )
 
         if (outcome.kind === 'imported') {

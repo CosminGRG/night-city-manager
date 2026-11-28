@@ -107,6 +107,10 @@ export const EN = {
     'Vortex still has mods in your game folder. Purge them in Vortex and close it before you deploy mods with Fixer.',
   'vortex.noStaging':
     "Fixer couldn't find Vortex's mod folder, so it can't tell which mods you installed.",
+  'vortex.notFound': "Fixer couldn't find Vortex's downloads folder.",
+  'vortex.where':
+    'Vortex shows where it is: Settings → Download → Download Folder. Choose that folder.',
+  'vortex.choose': 'Choose folder...',
   'vortex.empty': "There are no mod archives in Vortex's downloads.",
   'vortex.legend': 'Archives to import',
   'vortex.status.installed': 'Installed',

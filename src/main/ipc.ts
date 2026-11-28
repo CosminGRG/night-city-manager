@@ -706,6 +706,28 @@ export function registerIpcHandlers({
     toResult(() => scanVortex(currentGame(), app.getPath('appData'), library.list()))
   )
 
+  ipcMain.handle(
+    IpcChannels.pickVortexDownloads,
+    async (event): Promise<Result<VortexScan> | null> => {
+      const window = BrowserWindow.fromWebContents(event.sender)
+      if (!window) {
+        return null
+      }
+
+      const { canceled, filePaths } = await dialog.showOpenDialog(window, {
+        title: "Choose Vortex's downloads folder",
+        properties: ['openDirectory']
+      })
+      if (canceled || filePaths.length === 0) {
+        return null
+      }
+
+      return toResult(() =>
+        scanVortex(currentGame(), app.getPath('appData'), library.list(), filePaths[0])
+      )
+    }
+  )
+
   ipcMain.handle(IpcChannels.listLogs, (): Promise<Result<GameLogs>> =>
     toResult(() => scanLogs(currentGame(), crashReportsDir()))
   )

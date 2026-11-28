@@ -138,9 +138,27 @@ describe('scanVortex', () => {
     expect(scan.archives.every((archive) => archive.status === 'unknown')).toBe(true)
   })
 
-  it("refuses when Vortex's downloads folder is not there", async () => {
-    await expect(scanVortex(game, join(root, 'Elsewhere'), [])).rejects.toThrow(
-      "couldn't find Vortex's downloads"
+  it("says so when Vortex's downloads folder is not in the default place", async () => {
+    const scan = await scanVortex(game, join(root, 'Elsewhere'), [])
+    expect(scan).toMatchObject({ downloads: null, archives: [] })
+  })
+
+  it('reads a folder the user picked: the downloads folder or its Cyberpunk folder', async () => {
+    const elsewhere = join(root, 'Elsewhere')
+    const base = join(appData, 'Vortex', 'downloads')
+
+    expect(await scanVortex(game, elsewhere, [], base)).toMatchObject({ downloads })
+    expect(await scanVortex(game, elsewhere, [], downloads)).toMatchObject({ downloads })
+  })
+
+  it("refuses a picked folder that is not Vortex's downloads", async () => {
+    await expect(scanVortex(game, appData, [], game)).rejects.toThrow(
+      "is not Vortex's downloads folder"
     )
+  })
+
+  it('finds nothing when Vortex has no Cyberpunk downloads yet', async () => {
+    await rm(downloads, { recursive: true })
+    expect(await scanVortex(game, appData, [])).toMatchObject({ downloads, archives: [] })
   })
 })

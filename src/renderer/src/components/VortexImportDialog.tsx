@@ -20,6 +20,11 @@ interface VortexImportDialogProps {
   onClose: () => void
 }
 
+interface DownloadsMissingProps {
+  error: string | null
+  onChoose: () => void
+}
+
 interface VortexRowProps {
   archive: VortexArchive
   ticked: boolean
@@ -32,6 +37,7 @@ export function VortexImportDialog({
 }: VortexImportDialogProps): React.JSX.Element {
   const [scan, setScan] = useState<Result<VortexScan> | null>(null)
   const [ticked, setTicked] = useState<Set<string> | undefined>(undefined)
+  const [pickError, setPickError] = useState<string | null>(null)
   const t = useT()
 
   useEffect(() => {
@@ -41,6 +47,20 @@ export function VortexImportDialog({
   const archives = scan?.ok ? scan.value.archives : []
   const shown = ticked ?? defaultTicked(archives)
   const paths = pathsToImport(archives, shown)
+
+  async function chooseFolder(): Promise<void> {
+    const result = await window.api.pickVortexDownloads()
+    if (!result) {
+      return
+    }
+
+    if (result.ok) {
+      setScan(result)
+      setPickError(null)
+    } else {
+      setPickError(result.error)
+    }
+  }
 
   return (
     <ConfirmDialog
@@ -62,10 +82,12 @@ export function VortexImportDialog({
               {t('vortex.deployed')}
             </p>
           )}
-          {scan.value.staging === null && (
+          {scan.value.downloads !== null && scan.value.staging === null && (
             <p className="muted vortex-note">{t('vortex.noStaging')}</p>
           )}
-          {archives.length === 0 ? (
+          {scan.value.downloads === null ? (
+            <DownloadsMissing error={pickError} onChoose={chooseFolder} />
+          ) : archives.length === 0 ? (
             <p className="muted vortex-note">{t('vortex.empty')}</p>
           ) : (
             <fieldset className="vortex-list">
@@ -83,6 +105,19 @@ export function VortexImportDialog({
         </>
       )}
     </ConfirmDialog>
+  )
+}
+
+function DownloadsMissing({ error, onChoose }: DownloadsMissingProps): React.JSX.Element {
+  const t = useT()
+
+  return (
+    <div className="vortex-missing">
+      <p>{t('vortex.notFound')}</p>
+      <p className="muted">{t('vortex.where')}</p>
+      <button onClick={onChoose}>{t('vortex.choose')}</button>
+      {error && <p className="error">{error}</p>}
+    </div>
   )
 }
 

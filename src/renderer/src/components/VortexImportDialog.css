@@ -65,3 +65,10 @@
 .vortex-row.installed .vortex-status {
   color: var(--success);
 }
+
+.vortex-missing {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}

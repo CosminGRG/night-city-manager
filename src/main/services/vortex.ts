@@ -15,24 +15,34 @@ const DEPLOYMENT_FILE = 'vortex.deployment.json'
 export async function scanVortex(
   gamePath: string,
   appData: string,
-  library: ModRecord[]
+  library: ModRecord[],
+  picked?: string
 ): Promise<VortexScan> {
-  const downloads = win32.join(appData, 'Vortex', 'downloads', GAME)
-  if (!(await readMarker(win32.dirname(downloads), DOWNLOADS_MARKER))) {
-    throw new Error(`Fixer couldn't find Vortex's downloads in "${downloads}".`)
+  const downloads = await downloadsIn(picked ?? win32.join(appData, 'Vortex', 'downloads'))
+  if (picked !== undefined && downloads === null) {
+    throw new Error(`"${picked}" is not the Vortex downloads folder.`)
   }
 
   const deployment = await readJson(win32.join(gamePath, DEPLOYMENT_FILE))
   const staging = await findStaging(stagingCandidates(gamePath, appData, deployment))
-  const files = await namesIn(downloads, (entry) => entry.isFile())
+  const files = downloads === null ? [] : await namesIn(downloads, (entry) => entry.isFile())
   const installed = staging === null ? null : await namesIn(staging, (entry) => entry.isDirectory())
 
   return {
     downloads,
     staging,
     deployed: deployment !== null,
-    archives: vortexArchives(downloads, files, installed, library)
+    archives: downloads === null ? [] : vortexArchives(downloads, files, installed, library)
   }
+}
+
+async function downloadsIn(folder: string): Promise<string | null> {
+  if (await readMarker(folder, DOWNLOADS_MARKER)) {
+    return win32.join(folder, GAME)
+  }
+
+  const isGameFolder = win32.basename(folder).toLowerCase() === GAME
+  return isGameFolder && (await readMarker(win32.dirname(folder), DOWNLOADS_MARKER)) ? folder : null
 }
 
 export function stagingCandidates(
@@ -80,8 +90,15 @@ async function readJson(path: string): Promise<unknown> {
 }
 
 async function namesIn(folder: string, wanted: (entry: Dirent) => boolean): Promise<string[]> {
-  const entries = await readdir(folder, { withFileTypes: true })
-  return entries.filter(wanted).map((entry) => entry.name)
+  try {
+    const entries = await readdir(folder, { withFileTypes: true })
+    return entries.filter(wanted).map((entry) => entry.name)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return []
+    }
+    throw error
+  }
 }
 
 export function vortexArchives(

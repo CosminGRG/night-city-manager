@@ -102,7 +102,8 @@ export interface VortexArchive {
 }
 
 export interface VortexScan {
-  downloads: string
+  //null when not in the right place
+  downloads: string | null
   //Vortex mod folder or null when we can't find it
   staging: string | null
   //Votex still has mods deployed in the game folder

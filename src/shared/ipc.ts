@@ -78,7 +78,8 @@ export const IpcChannels = {
   addLanguage: 'languages:add',
   openLanguagesFolder: 'languages:open-folder',
   saveLanguageTemplate: 'languages:save-template',
-  scanVortex: 'vortex:scan'
+  scanVortex: 'vortex:scan',
+  pickVortexDownloads: 'vortex:pick-downloads'
 } as const
 
 export interface AppInfo {
@@ -145,4 +146,5 @@ export interface NightCityApi {
   openLanguagesFolder(): Promise<Result<null>>
   saveLanguageTemplate(): Promise<Result<string> | null>
   scanVortex(): Promise<Result<VortexScan>>
+  pickVortexDownloads(): Promise<Result<VortexScan> | null>
 }

@@ -14,6 +14,7 @@ import { findDuplicate } from './importer'
 export interface ManagerPlaces {
   gamePath: string
   appData: string
+  localAppData: string
 }
 
 //Something another manager has that Fixer can import
@@ -22,6 +23,7 @@ export interface Candidate {
   path: string
   kind: 'archive' | 'folder'
   active: boolean | null
+  name?: string
 }
 
 // The rows of the import dialog: one per mod, named like an import would name it.
@@ -30,10 +32,10 @@ export function managerMods(candidates: Candidate[], library: ModRecord[]): Mana
   const rows: ManagerMod[] = []
 
   // Originals first, so a file downloaded twice keeps its plain name.
-  const sorted = [...candidates].sort((a, b) => Number(isCopy(a.path)) - Number(isCopy(b.path)))
+  const sorted = [...candidates].sort((a, b) => Number(isCopy(a)) - Number(isCopy(b)))
 
   for (const candidate of sorted) {
-    const parsed = parseArchiveName(win32.basename(candidate.path))
+    const parsed = parseArchiveName(nameOf(candidate))
     if (seen.some((other) => isSameFile(parsed, other))) {
       continue
     }
@@ -75,8 +77,12 @@ function statusOf(active: boolean | null): ManagerStatus {
   return active ? 'active' : 'inactive'
 }
 
-function isCopy(path: string): boolean {
-  return DOWNLOADED_AGAIN.test(archiveStem(win32.basename(path)))
+function nameOf(candidate: Candidate): string {
+  return candidate.name ?? win32.basename(candidate.path)
+}
+
+function isCopy(candidate: Candidate): boolean {
+  return DOWNLOADED_AGAIN.test(archiveStem(nameOf(candidate)))
 }
 
 function isSameFile(a: ArchiveName, b: ArchiveName): boolean {

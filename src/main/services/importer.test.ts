@@ -105,6 +105,19 @@ describe('importMod', () => {
     expect(await readdir(source.path)).toEqual(['archive'])
   })
 
+  it('names an MO2 mod folder after the archive in its meta.ini', async () => {
+    const source = await makeFolder(join(work, 'MO2', 'mods', 'RadioExt 2.92 4591 2.92 2026'))
+    const archiveName = 'RadioExt 2.92 4591 2.92 2026-10-25T20-46Z YfTif77t6.zip'
+    await writeFile(
+      join(source.path, 'meta.ini'),
+      `[General]\r\ninstallationFile=E:/CP2077 - Mods/${archiveName}\r\n`
+    )
+
+    const { mod } = await importMod(context, source)
+
+    expect(mod).toMatchObject({ name: 'RadioExt 2.92', nexusModId: 4591, archive: archiveName })
+  })
+
   it('refuses a folder that is or holds the mods folder or the game folder', async () => {
     const insideMods = await makeFolder(join(work, 'mods', 'Some Mod'))
     const game = await makeFolder(join(work, 'game'))

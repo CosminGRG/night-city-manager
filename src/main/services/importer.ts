@@ -8,6 +8,7 @@ import { classify, isSafePath, normalizePath } from './classifier'
 import { isInside } from './deployPlan'
 import { uniqueFolderName } from './folderName'
 import type { ModLibrary } from './modLibrary'
+import { mo2ArchiveName } from './mo2Folder'
 import { listArchive } from './sevenZip'
 import { listFolder, stageArchive, stageFolder } from './staging'
 
@@ -40,7 +41,10 @@ export async function importMod(
   source: ImportSource
 ): Promise<ImportOutcome> {
   const { sevenZip, modsDir, gamePath, library } = context
-  const sourceName = win32.basename(source.path)
+  //MO2 meta.ini still has the archive's Nexus name
+  const sourceName =
+    (source.kind === 'folder' ? await mo2ArchiveName(source.path) : null) ??
+    win32.basename(source.path)
   const parsed = parseArchiveName(sourceName)
   const { name, version, nexusModId } = parsed
 

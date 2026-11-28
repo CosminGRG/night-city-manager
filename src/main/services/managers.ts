@@ -1,5 +1,6 @@
 import type { ManagerId, ManagerScan, ModRecord } from '@shared/types'
 import type { ManagerPlaces } from './managerMods'
+import { scanMo2 } from './mo2'
 import { scanVortex } from './vortex'
 
 interface Manager {
@@ -9,7 +10,8 @@ interface Manager {
 }
 
 export const MANAGERS: Record<ManagerId, Manager> = {
-  vortex: { scan: scanVortex, pickTitle: "Choose Vortex's downloads folder" }
+  vortex: { scan: scanVortex, pickTitle: "Choose Vortex's downloads folder" },
+  mo2: { scan: scanMo2, pickTitle: 'Choose your Mod Organizer 2 instance folder' }
 }
 
 export function isManagerId(value: unknown): value is ManagerId {

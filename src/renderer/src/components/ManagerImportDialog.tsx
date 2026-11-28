@@ -34,6 +34,18 @@ const TEXTS: Record<ManagerId, ManagerTexts> = {
     empty: 'vortex.empty',
     active: 'vortex.status.installed',
     inactive: 'vortex.status.notInstalled'
+  },
+  mo2: {
+    title: 'mo2.title',
+    loading: 'mo2.loading',
+    intro: 'mo2.intro',
+    deployed: 'mo2.deployed',
+    unknown: 'mo2.unknown',
+    notFound: 'mo2.notFound',
+    where: 'mo2.where',
+    empty: 'mo2.empty',
+    active: 'mo2.status.enabled',
+    inactive: 'mo2.status.disabled'
   }
 }
 

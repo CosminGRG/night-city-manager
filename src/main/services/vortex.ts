@@ -19,7 +19,7 @@ export interface Staging {
 
 // picked = a folder the user chose because Vortex's downloads were not in the default place
 export async function scanVortex(
-  places: ManagerPlaces,
+  places: Pick<ManagerPlaces, 'gamePath' | 'appData'>,
   library: ModRecord[],
   picked?: string
 ): Promise<ManagerScan> {

@@ -221,7 +221,11 @@ export function registerIpcHandlers({
       throw new Error('Unknown mod manager.')
     }
 
-    const places = { gamePath: currentGame(), appData: app.getPath('appData') }
+    const places = {
+      gamePath: currentGame(),
+      appData: app.getPath('appData'),
+      localAppData: localAppDataDir()
+    }
     return MANAGERS[manager].scan(places, library.list(), picked)
   }
 
@@ -894,9 +898,12 @@ function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string')
 }
 
+function localAppDataDir(): string {
+  return process.env.LOCALAPPDATA ?? join(app.getPath('home'), 'AppData', 'Local')
+}
+
 function crashReportsDir(): string {
-  const localAppData = process.env.LOCALAPPDATA ?? join(app.getPath('home'), 'AppData', 'Local')
-  return join(localAppData, 'REDEngine', 'ReportQueue')
+  return join(localAppDataDir(), 'REDEngine', 'ReportQueue')
 }
 
 async function openInShell(path: string): Promise<null> {

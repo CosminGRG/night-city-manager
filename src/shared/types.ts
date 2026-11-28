@@ -90,7 +90,7 @@ export interface ModRecord {
 
 export type DeployStatus = 'deploying' | 'deployed' | 'undeploying'
 
-export type ManagerId = 'vortex'
+export type ManagerId = 'vortex' | 'mo2'
 
 export type ManagerStatus = 'active' | 'inactive' | 'unknown' | 'in-library'
 

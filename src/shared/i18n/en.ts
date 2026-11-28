@@ -113,6 +113,19 @@ export const EN = {
   'vortex.empty': "There are no mod archives in Vortex's downloads.",
   'vortex.status.installed': 'Installed',
   'vortex.status.notInstalled': 'Not installed',
+  'mo2.title': 'Import from Mod Organizer 2',
+  'mo2.loading': "Reading Mod Organizer 2's mods...",
+  'mo2.intro':
+    'Fixer copies your Mod Organizer 2 mods as they are installed there. The mods switched on in your MO2 profile are ticked.',
+  'mo2.deployed': 'Mod Organizer 2 still has files in your game folder.',
+  'mo2.unknown':
+    "Fixer couldn't read your MO2 profile's mod list, so it can't tell which mods are switched on.",
+  'mo2.notFound': "Fixer couldn't find a Mod Organizer 2 instance for Cyberpunk 2077.",
+  'mo2.where':
+    'A portable MO2 keeps its instance next to ModOrganizer.exe. Choose the folder that holds ModOrganizer.ini.',
+  'mo2.empty': 'This Mod Organizer 2 instance has no mods.',
+  'mo2.status.enabled': 'Enabled',
+  'mo2.status.disabled': 'Disabled',
   'managers.choose': 'Choose folder...',
   'managers.legend': 'Mods to import',
   'managers.status.inLibrary': 'In your library',

@@ -26,7 +26,7 @@ import type {
   ConflictAnswer,
   DeployConflict,
   DeployOutcome,
-  VortexScan
+  ManagerScan
 } from '@shared/types'
 import type { LanguagePack } from '@shared/i18n/pack'
 import { detectInstalled } from './services/frameworks'
@@ -77,7 +77,7 @@ import {
   listLanguages,
   loadLanguage
 } from './services/languages'
-import { scanVortex } from './services/vortex'
+import { isManagerId, MANAGERS } from './services/managers'
 
 interface IpcDependencies {
   settings: SettingsStore
@@ -214,6 +214,15 @@ export function registerIpcHandlers({
         return task(deployContext(gamePath), gamePath)
       })
     )
+  }
+
+  function scanManager(manager: unknown, picked?: string): Promise<ManagerScan> {
+    if (!isManagerId(manager)) {
+      throw new Error('Unknown mod manager.')
+    }
+
+    const places = { gamePath: currentGame(), appData: app.getPath('appData') }
+    return MANAGERS[manager].scan(places, library.list(), picked)
   }
 
   ipcMain.handle(IpcChannels.getAppInfo, (): AppInfo => ({
@@ -707,29 +716,28 @@ export function registerIpcHandlers({
     versionGroups(library.list(), nexus.files())
   )
 
-  ipcMain.handle(IpcChannels.scanVortex, (): Promise<Result<VortexScan>> =>
-    toResult(() => scanVortex(currentGame(), app.getPath('appData'), library.list()))
+  ipcMain.handle(
+    IpcChannels.scanManager,
+    (_event, manager: unknown): Promise<Result<ManagerScan>> => toResult(() => scanManager(manager))
   )
 
   ipcMain.handle(
-    IpcChannels.pickVortexDownloads,
-    async (event): Promise<Result<VortexScan> | null> => {
+    IpcChannels.pickManagerFolder,
+    async (event, manager: unknown): Promise<Result<ManagerScan> | null> => {
       const window = BrowserWindow.fromWebContents(event.sender)
-      if (!window) {
+      if (!window || !isManagerId(manager)) {
         return null
       }
 
       const { canceled, filePaths } = await dialog.showOpenDialog(window, {
-        title: "Choose Vortex's downloads folder",
+        title: MANAGERS[manager].pickTitle,
         properties: ['openDirectory']
       })
       if (canceled || filePaths.length === 0) {
         return null
       }
 
-      return toResult(() =>
-        scanVortex(currentGame(), app.getPath('appData'), library.list(), filePaths[0])
-      )
+      return toResult(() => scanManager(manager, filePaths[0]))
     }
   )
 

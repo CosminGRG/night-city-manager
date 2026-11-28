@@ -15,12 +15,13 @@ import {
   type ImportQueue,
   type ImportStatus
 } from '@renderer/useImportQueue'
+import type { ManagerId } from '@shared/types'
 import type { MessageKey } from '@shared/i18n/en'
 import type { Translate } from '@shared/i18n/translate'
 import type { LinkOption } from '@renderer/versionsView'
 import { useI18n, useT } from '@renderer/i18n/context'
 import { VersionLinkDialog } from '@renderer/components/VersionLinkDialog'
-import { VortexImportDialog } from '@renderer/components/VortexImportDialog'
+import { ManagerImportDialog } from '@renderer/components/ManagerImportDialog'
 import './ImportView.css'
 
 const NEXUS_URL = 'https://www.nexusmods.com/cyberpunk2077'
@@ -78,7 +79,7 @@ export function ImportView({ queue, onPick }: ImportViewProps): React.JSX.Elemen
   const finished = items.filter(isFinished)
   const [linking, setLinking] = useState<ImportItem | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [fromVortex, setFromVortex] = useState(false)
+  const [manager, setManager] = useState<ManagerId | null>(null)
   const { t, language } = useI18n()
 
   async function handleLink(item: ImportItem, target: LinkOption | null): Promise<void> {
@@ -107,7 +108,7 @@ export function ImportView({ queue, onPick }: ImportViewProps): React.JSX.Elemen
           <button className="primary" onClick={onPick}>
             {t('import.choose')}
           </button>
-          <button onClick={() => setFromVortex(true)}>{t('import.fromVortex')}</button>
+          <button onClick={() => setManager('vortex')}>{t('import.fromVortex')}</button>
         </div>
       </div>
 
@@ -147,8 +148,12 @@ export function ImportView({ queue, onPick }: ImportViewProps): React.JSX.Elemen
         />
       )}
 
-      {fromVortex && (
-        <VortexImportDialog onImport={queue.add} onClose={() => setFromVortex(false)} />
+      {manager && (
+        <ManagerImportDialog
+          manager={manager}
+          onImport={queue.add}
+          onClose={() => setManager(null)}
+        />
       )}
     </section>
   )

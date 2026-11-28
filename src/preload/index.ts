@@ -65,8 +65,8 @@ const api: NightCityApi = {
   addLanguage: () => ipcRenderer.invoke(IpcChannels.addLanguage),
   openLanguagesFolder: () => ipcRenderer.invoke(IpcChannels.openLanguagesFolder),
   saveLanguageTemplate: () => ipcRenderer.invoke(IpcChannels.saveLanguageTemplate),
-  scanVortex: () => ipcRenderer.invoke(IpcChannels.scanVortex),
-  pickVortexDownloads: () => ipcRenderer.invoke(IpcChannels.pickVortexDownloads)
+  scanManager: (manager) => ipcRenderer.invoke(IpcChannels.scanManager, manager),
+  pickManagerFolder: (manager) => ipcRenderer.invoke(IpcChannels.pickManagerFolder, manager)
 }
 
 contextBridge.exposeInMainWorld('api', api)

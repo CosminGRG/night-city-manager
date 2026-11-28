@@ -90,25 +90,27 @@ export interface ModRecord {
 
 export type DeployStatus = 'deploying' | 'deployed' | 'undeploying'
 
-export type VortexStatus = 'installed' | 'not-installed' | 'unknown' | 'in-library'
+export type ManagerId = 'vortex'
 
-export interface VortexArchive {
+export type ManagerStatus = 'active' | 'inactive' | 'unknown' | 'in-library'
+
+export interface ManagerMod {
+  // What gets imported: an archive, or the mod's folder when its archive is gone
   path: string
+  kind: 'archive' | 'folder'
   name: string
   version: string | null
-  status: VortexStatus
-  //the libary mod it alerady is
+  status: ManagerStatus
+  // The library mod it already is, for in-library
   libraryName: string | null
 }
-
-export interface VortexScan {
-  //null when not in the right place
-  downloads: string | null
-  //Vortex mod folder or null when we can't find it
-  staging: string | null
-  //Votex still has mods deployed in the game folder
+export interface ManagerScan {
+  manager: ManagerId
+  // The folder Fixer read, or null when it was not in the default place
+  source: string | null
+  // The manager still has mods deployed in the game folder
   deployed: boolean
-  archives: VortexArchive[]
+  mods: ManagerMod[]
 }
 
 export interface DeployConflict {

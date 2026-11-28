@@ -21,7 +21,8 @@ import type {
   LanguageInfo,
   ConflictAnswer,
   DeployOutcome,
-  VortexScan
+  ManagerId,
+  ManagerScan
 } from './types'
 import type { Dependency } from './requirements'
 import type { LanguagePack } from './i18n/pack'
@@ -78,8 +79,8 @@ export const IpcChannels = {
   addLanguage: 'languages:add',
   openLanguagesFolder: 'languages:open-folder',
   saveLanguageTemplate: 'languages:save-template',
-  scanVortex: 'vortex:scan',
-  pickVortexDownloads: 'vortex:pick-downloads'
+  scanManager: 'managers:scan',
+  pickManagerFolder: 'managers:pick-folder'
 } as const
 
 export interface AppInfo {
@@ -145,6 +146,6 @@ export interface NightCityApi {
   addLanguage(): Promise<Result<LanguageInfo[]> | null>
   openLanguagesFolder(): Promise<Result<null>>
   saveLanguageTemplate(): Promise<Result<string> | null>
-  scanVortex(): Promise<Result<VortexScan>>
-  pickVortexDownloads(): Promise<Result<VortexScan> | null>
+  scanManager(manager: ManagerId): Promise<Result<ManagerScan>>
+  pickManagerFolder(manager: ManagerId): Promise<Result<ManagerScan> | null>
 }

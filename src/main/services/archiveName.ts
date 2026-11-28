@@ -25,11 +25,9 @@ export function sameNexusFile(a: NexusFileRef, b: NexusFileRef): boolean {
 }
 
 //fileName is archive, or a mod folder from another manager. Only archive extension is cut
+//fileName is archive, or a mod folder from another manager
 export function parseArchiveName(fileName: string): ArchiveName {
-  const extension = posix.extname(fileName).toLowerCase()
-  const base = ARCHIVE_EXTENSIONS.includes(extension)
-    ? fileName.slice(0, -extension.length)
-    : fileName
+  const base = archiveStem(fileName)
   const original = base.replace(DOWNLOADED_AGAIN, '')
 
   const current = original.match(NEXUS_NAME)
@@ -53,4 +51,10 @@ export function parseArchiveName(fileName: string): ArchiveName {
   }
 
   return { name: base, version: null, nexusModId: null, nexusFile: null }
+}
+
+//Name without the archive extension
+export function archiveStem(fileName: string): string {
+  const extension = posix.extname(fileName).toLowerCase()
+  return ARCHIVE_EXTENSIONS.includes(extension) ? fileName.slice(0, -extension.length) : fileName
 }

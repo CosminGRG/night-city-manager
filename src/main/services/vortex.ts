@@ -1,39 +1,86 @@
-import { posix, win32 } from 'path'
-import type { Dirent } from 'fs'
-import { readdir, readFile } from 'fs/promises'
+import { readFile } from 'fs/promises'
+import { win32 } from 'path'
 import { isRecord } from '@shared/guards'
-import type { ModRecord, VortexArchive, VortexStatus, VortexScan } from '@shared/types'
-import { DOWNLOADED_AGAIN, parseArchiveName, sameNexusFile, type ArchiveName } from './archiveName'
+import type { ManagerScan, ModRecord } from '@shared/types'
+import { archiveStem, DOWNLOADED_AGAIN } from './archiveName'
 import { ARCHIVE_EXTENSIONS } from './archivePath'
-import { findDuplicate } from './importer'
+import { managerMods, namesIn, type Candidate, type ManagerPlaces } from './managerMods'
 
 const GAME = 'cyberpunk2077'
 const DOWNLOADS_MARKER = '__vortex_downloads_folder'
 const STAGING_MARKER = '__vortex_staging_folder'
 const DEPLOYMENT_FILE = 'vortex.deployment.json'
 
+// Vortex's mod folder and the mods installed in it
+export interface Staging {
+  folder: string
+  mods: readonly string[]
+}
+
+// picked = a folder the user chose because Vortex's downloads were not in the default place
 export async function scanVortex(
-  gamePath: string,
-  appData: string,
+  places: ManagerPlaces,
   library: ModRecord[],
   picked?: string
-): Promise<VortexScan> {
+): Promise<ManagerScan> {
+  const { gamePath, appData } = places
   const downloads = await downloadsIn(picked ?? win32.join(appData, 'Vortex', 'downloads'))
   if (picked !== undefined && downloads === null) {
     throw new Error(`"${picked}" is not Vortex's downloads folder.`)
   }
 
   const deployment = await readJson(win32.join(gamePath, DEPLOYMENT_FILE))
-  const staging = await findStaging(stagingCandidates(gamePath, appData, deployment))
-  const files = downloads === null ? [] : await namesIn(downloads, (entry) => entry.isFile())
-  const installed = staging === null ? null : await namesIn(staging, (entry) => entry.isDirectory())
+  if (downloads === null) {
+    return { manager: 'vortex', source: null, deployed: deployment !== null, mods: [] }
+  }
+
+  const folder = await findStaging(stagingCandidates(gamePath, appData, deployment))
+  const files = await namesIn(downloads, (entry) => entry.isFile())
+  const staging =
+    folder === null ? null : { folder, mods: await namesIn(folder, (entry) => entry.isDirectory()) }
 
   return {
-    downloads,
-    staging,
+    manager: 'vortex',
+    source: downloads,
     deployed: deployment !== null,
-    archives: downloads === null ? [] : vortexArchives(downloads, files, installed, library)
+    mods: managerMods(vortexCandidates(downloads, files, staging), library)
   }
+}
+
+// Every archive Vortex downloaded, plus installed mods whose archive is gone (as folders).
+// Vortex names a mod's folder after its archive, without the extension.
+export function vortexCandidates(
+  downloads: string,
+  files: readonly string[],
+  staging: Staging | null
+): Candidate[] {
+  const archives = files.filter((file) =>
+    ARCHIVE_EXTENSIONS.includes(win32.extname(file).toLowerCase())
+  )
+  const installed = new Set(staging?.mods.map((name) => name.toLowerCase()))
+  const stems = new Set(archives.map((file) => withoutCopy(archiveStem(file).toLowerCase())))
+
+  const fromDownloads = archives.map((file): Candidate => {
+    const stem = archiveStem(file).toLowerCase()
+    return {
+      path: win32.join(downloads, file),
+      kind: 'archive',
+      active: staging === null ? null : installed.has(stem) || installed.has(withoutCopy(stem))
+    }
+  })
+  if (staging === null) {
+    return fromDownloads
+  }
+
+  const withoutArchive = staging.mods
+    .filter((name) => !stems.has(name.toLowerCase()))
+    .map((name): Candidate => ({
+      path: win32.join(staging.folder, name),
+      kind: 'folder',
+      active: true
+    }))
+
+  return [...fromDownloads, ...withoutArchive]
 }
 
 async function downloadsIn(folder: string): Promise<string | null> {
@@ -89,74 +136,6 @@ async function readJson(path: string): Promise<unknown> {
   }
 }
 
-async function namesIn(folder: string, wanted: (entry: Dirent) => boolean): Promise<string[]> {
-  try {
-    const entries = await readdir(folder, { withFileTypes: true })
-    return entries.filter(wanted).map((entry) => entry.name)
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return []
-    }
-    throw error
-  }
-}
-
-export function vortexArchives(
-  folder: string,
-  files: readonly string[],
-  installed: readonly string[] | null,
-  library: ModRecord[]
-): VortexArchive[] {
-  const installedNames = installed && new Set(installed.map((name) => name.toLowerCase()))
-  const seen: ArchiveName[] = []
-  const rows: VortexArchive[] = []
-
-  const sorted = [...files].sort((a, b) => Number(isCopy(a)) - Number(isCopy(b)))
-
-  for (const file of sorted) {
-    if (!ARCHIVE_EXTENSIONS.includes(win32.extname(file).toLowerCase())) {
-      continue
-    }
-
-    const parsed = parseArchiveName(file)
-    if (seen.some((other) => isSameFile(parsed, other))) {
-      continue
-    }
-    seen.push(parsed)
-
-    const owner = findDuplicate(parsed, library)
-    rows.push({
-      path: win32.join(folder, file),
-      name: parsed.name,
-      version: parsed.version,
-      status: owner ? 'in-library' : installedStatus(file, installedNames),
-      libraryName: owner?.name ?? null
-    })
-  }
-
-  return rows.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
-}
-
-function installedStatus(file: string, installed: ReadonlySet<string> | null): VortexStatus {
-  if (installed === null) {
-    return 'unknown'
-  }
-
-  const stem = posix.parse(file).name.toLowerCase()
-  const original = stem.replace(DOWNLOADED_AGAIN, '')
-  return installed.has(stem) || installed.has(original) ? 'installed' : 'not-installed'
-}
-
-function isCopy(file: string): boolean {
-  return DOWNLOADED_AGAIN.test(posix.parse(file).name)
-}
-
-function isSameFile(a: ArchiveName, b: ArchiveName): boolean {
-  return (
-    a.nexusModId != null &&
-    a.nexusModId === b.nexusModId &&
-    a.nexusFile !== null &&
-    b.nexusFile !== null &&
-    sameNexusFile(a.nexusFile, b.nexusFile)
-  )
+function withoutCopy(stem: string): string {
+  return stem.replace(DOWNLOADED_AGAIN, '')
 }

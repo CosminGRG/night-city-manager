@@ -1,14 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import type { VortexArchive, VortexStatus } from '@shared/types'
-import { defaultTicked, pathsToImport } from './vortexView'
+import type { ManagerMod, ManagerStatus } from '@shared/types'
+import { defaultTicked, pathsToImport } from './managerView'
 
-function archive(name: string, status: VortexStatus): VortexArchive {
-  return { path: `C:\\downloads\\${name}.zip`, name, version: null, status, libraryName: null }
+function archive(name: string, status: ManagerStatus): ManagerMod {
+  return {
+    path: `C:\\downloads\\${name}.zip`,
+    kind: 'archive',
+    name,
+    version: null,
+    status,
+    libraryName: null
+  }
 }
 
 const ARCHIVES = [
-  archive('Installed', 'installed'),
-  archive('Not installed', 'not-installed'),
+  archive('Installed', 'active'),
+  archive('Not installed', 'inactive'),
   archive('Unknown', 'unknown'),
   archive('In library', 'in-library')
 ]

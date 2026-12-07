@@ -1,4 +1,4 @@
-<img width="1426" height="866" alt="image" src="https://github.com/user-attachments/assets/a425a099-67b4-4434-95bd-287b860d5dc8" /># Fixer
+# Fixer
 
 A mod manager for Cyberpunk 2077 on Windows.
 

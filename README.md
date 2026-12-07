@@ -1,6 +1,8 @@
-# Fixer
+<img width="1426" height="866" alt="image" src="https://github.com/user-attachments/assets/a425a099-67b4-4434-95bd-287b860d5dc8" /># Fixer
 
 A mod manager for Cyberpunk 2077 on Windows.
+
+![.](https://staticdelivery.nexusmods.com/mods/3333/images/38462/38462-1795212547-1603186656.png)
 
 Drop in the archives you download from Nexus (zip, 7z or rar) and Fixer works out where every file goes. Switch a mod on and its files go into the game; switch it off and exactly those files come back out. It never touches files it didn't put there, and it backs up anything a mod would overwrite.
 
